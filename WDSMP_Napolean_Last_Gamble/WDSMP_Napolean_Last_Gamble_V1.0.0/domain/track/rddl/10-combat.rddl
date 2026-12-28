@@ -1,0 +1,540 @@
+domain napoleon-combat-10 {
+
+	requirements = {
+		reward-deterministic
+	};
+
+	types {
+		unit : object;
+		hex : object;
+		side : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+
+		// ---------- 问题数据 / 控制层输入（非流） ----------
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		enemy(side, side) : { non-fluent, bool, default = false };
+		cavalry(unit) : { non-fluent, bool, default = false };
+		artillery(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		vehicle(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		in-contact(unit, unit) : { non-fluent, bool, default = false };
+		river-edge(hex, hex) : { non-fluent, bool, default = false };
+		bridge-edge(hex, hex) : { non-fluent, bool, default = false };
+		frozen-edge(hex, hex) : { non-fluent, bool, default = false };
+		road-march(unit) : { non-fluent, bool, default = false };
+		charged-unit(unit) : { non-fluent, bool, default = false };
+
+		// ---------- 状态流 ----------
+		at(unit, hex) : { state-fluent, bool, default = false };
+		eliminated(unit) : { state-fluent, bool, default = false };
+		pre-retreat-done(unit) : { state-fluent, bool, default = false };
+		declared(unit, unit) : { state-fluent, bool, default = false };
+		engaged(unit, unit) : { state-fluent, bool, default = false };
+		resolved(unit, unit) : { state-fluent, bool, default = false };
+		no-pursuit(unit) : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+		phase-combat : { state-fluent, bool, default = false };
+		phase-combat-start : { state-fluent, bool, default = false };
+		phase-pre-retreat-end : { state-fluent, bool, default = false };
+
+		// ---------- 动作流（规则动作） ----------
+		// 起源格 ?h / 中间格 ?mid 由 at 状态与相邻关系隐式给出；?to 是目的格
+		pre-battle-retreat(unit, hex) : { action-fluent, bool, default = false };
+		pre-battle-retreat-2(unit, hex) : { action-fluent, bool, default = false };
+		pre-retreat-eliminate(unit) : { action-fluent, bool, default = false };
+		declare-attack(unit, unit) : { action-fluent, bool, default = false };
+		resolve-combat(unit, unit) : { action-fluent, bool, default = false };
+
+		// ---------- 动作流（控制层阶段接口，不是规则动作） ----------
+		control-begin-pre-retreat : { action-fluent, bool, default = false };
+		control-end-pre-retreat : { action-fluent, bool, default = false };
+		control-begin-combat : { action-fluent, bool, default = false };
+		control-end-combat : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+
+		// ---------- 单位位置与战前撤退 ----------
+		at'(?u, ?h) =
+			if ( pre-battle-retreat(?u, ?h) | pre-battle-retreat-2(?u, ?h) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^
+			          ( ( exists_{?to : hex} [ pre-battle-retreat(?u, ?to) ] ) |
+			            ( exists_{?to : hex} [ pre-battle-retreat-2(?u, ?to) ] ) |
+			            pre-retreat-eliminate(?u) ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		eliminated'(?u) =
+			if ( pre-retreat-eliminate(?u) )
+			then KronDelta(true)
+			else KronDelta(eliminated(?u));
+
+		pre-retreat-done'(?u) =
+			if ( ( exists_{?to : hex} [ pre-battle-retreat(?u, ?to) ] ) |
+			     ( exists_{?to : hex} [ pre-battle-retreat-2(?u, ?to) ] ) |
+			     pre-retreat-eliminate(?u) )
+			then KronDelta(true)
+			else KronDelta(pre-retreat-done(?u));
+
+		// ---------- 划定战斗 ----------
+		declared'(?a, ?d) =
+			if ( declare-attack(?a, ?d) )
+			then KronDelta(true)
+			else KronDelta(declared(?a, ?d));
+
+		engaged'(?a, ?d) =
+			if ( declare-attack(?a, ?d) )
+			then KronDelta(true)
+			else KronDelta(engaged(?a, ?d));
+
+		// 10.32：有桥可进攻但不能追击
+		no-pursuit'(?a) =
+			if ( ( exists_{?d : unit, ?ha : hex, ?hd : hex} [
+			          declare-attack(?a, ?d) ^ at(?a, ?ha) ^ at(?d, ?hd) ^ bridge-edge(?ha, ?hd) ] ) )
+			then KronDelta(true)
+			else KronDelta(no-pursuit(?a));
+
+		// ---------- 战斗结算：掷 D6 ----------
+		resolved'(?a, ?d) =
+			if ( resolve-combat(?a, ?d) )
+			then KronDelta(true)
+			else KronDelta(resolved(?a, ?d));
+
+		// r10.4.1：六面等概率；die-roll 枚举对应 _shared 的 d1..d6
+		die-roll' =
+			if ( ( exists_{?a : unit, ?d : unit} [ resolve-combat(?a, ?d) ] ) )
+			then Discrete(die-face,
+			              @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			              @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+
+		// ---------- 控制层阶段接口（NOTICE §5.2） ----------
+		phase-combat-start' =
+			if ( control-begin-pre-retreat )
+			then KronDelta(true)
+			else if ( control-end-pre-retreat )
+			then KronDelta(false)
+			else KronDelta(phase-combat-start);
+
+		phase-pre-retreat-end' =
+			if ( control-end-pre-retreat )
+			then KronDelta(true)
+			else if ( control-begin-pre-retreat | control-begin-combat )
+			then KronDelta(false)
+			else KronDelta(phase-pre-retreat-end);
+
+		phase-combat' =
+			if ( control-begin-combat )
+			then KronDelta(true)
+			else if ( control-begin-pre-retreat | control-end-combat )
+			then KronDelta(false)
+			else KronDelta(phase-combat);
+	};
+
+	state-action-constraints {
+
+		// ---------- 控制层阶段接口的前置 ----------
+		control-begin-pre-retreat => ~phase-combat-start;
+
+		// 16.26：结束战前撤退步骤前，所有 must-pre-retreat 单位必须已退妥或已消灭。
+		// 这里 MUST_U 是规则源 [派生] 块 must-pre-retreat 的内联展开：
+		//   与敌相邻、且未与己方战斗单位（自己除外）同格的侦骑。
+		control-end-pre-retreat =>
+			phase-combat-start ^
+			( forall_{?u : unit} [
+				(
+			exists_{?h : hex} [
+				at(?u, ?h) ^ vedette(?u) ^
+				( exists_{?e : unit} [
+					( exists_{?he : hex} [
+						at(?e, ?he) ^ adjacent(?h, ?he) ^
+						( exists_{?s : side, ?se : side} [
+							side-of(?u, ?s) ^ side-of(?e, ?se) ^ enemy(?s, ?se)
+						] )
+					] )
+				] ) ^
+				~(
+					exists_{?c : unit} [
+						at(?c, ?h) ^ combat-unit(?c) ^
+						( exists_{?s : side} [ side-of(?u, ?s) ^ side-of(?c, ?s) ] )
+					]
+				)
+			]
+		) => ( pre-retreat-done(?u) | eliminated(?u) )
+			] );
+
+		control-begin-combat => phase-pre-retreat-end;
+		control-end-combat => phase-combat;
+
+		// 16.26 的 always 约束（PDDL3 always 的 RDDL 等价式）
+		phase-pre-retreat-end =>
+			( forall_{?u : unit} [
+				(
+			exists_{?h : hex} [
+				at(?u, ?h) ^ vedette(?u) ^
+				( exists_{?e : unit} [
+					( exists_{?he : hex} [
+						at(?e, ?he) ^ adjacent(?h, ?he) ^
+						( exists_{?s : side, ?se : side} [
+							side-of(?u, ?s) ^ side-of(?e, ?se) ^ enemy(?s, ?se)
+						] )
+					] )
+				] ) ^
+				~(
+					exists_{?c : unit} [
+						at(?c, ?h) ^ combat-unit(?c) ^
+						( exists_{?s : side} [ side-of(?u, ?s) ^ side-of(?c, ?s) ] )
+					]
+				)
+			]
+		) => ( pre-retreat-done(?u) | eliminated(?u) )
+			] );
+
+		// ---------- r10.2 战前撤退（10.21） ----------
+		// 骑兵/炮兵/侦骑可退 1 格；须在敌方（非侦骑）控制区中、未退过、
+		// 目的格不在敌方非侦骑控制区。EZOC 是 ezoc-nonvedette 的内联展开。
+		forall_{?u : unit, ?to : hex} [
+			pre-battle-retreat(?u, ?to) =>
+				phase-combat-start ^ ~pre-retreat-done(?u) ^
+				exists_{?h : hex, ?s : side} [
+					at(?u, ?h) ^ side-of(?u, ?s) ^ adjacent(?h, ?to) ^
+					( cavalry(?u) | artillery(?u) | vedette(?u) ) ^
+					(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?h) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?h, ?he) ] ) )
+			]
+		) ^ ~(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?to) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?to, ?he) ] ) )
+			]
+		)
+				]
+		];
+
+		// 10.21/16.26：骑兵或侦骑可退 2 格；中间格与目的格都不能在敌方控制区。
+		forall_{?u : unit, ?to : hex} [
+			pre-battle-retreat-2(?u, ?to) =>
+				phase-combat-start ^ ~pre-retreat-done(?u) ^
+				exists_{?h : hex, ?s : side} [
+					at(?u, ?h) ^ side-of(?u, ?s) ^
+					( cavalry(?u) | vedette(?u) ) ^
+					(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?h) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?h, ?he) ] ) )
+			]
+		) ^
+					( exists_{?mid : hex} [
+						adjacent(?h, ?mid) ^ adjacent(?mid, ?to) ^
+						~(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?mid) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?mid, ?he) ] ) )
+			]
+		)
+					] ) ^
+					~(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?to) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?to, ?he) ] ) )
+			]
+		)
+				]
+		];
+
+		// 16.26/12.34：必须战前撤退且无相邻可退格的侦骑被消灭
+		forall_{?u : unit} [
+			pre-retreat-eliminate(?u) =>
+				(
+			exists_{?h : hex} [
+				at(?u, ?h) ^ vedette(?u) ^
+				( exists_{?e : unit} [
+					( exists_{?he : hex} [
+						at(?e, ?he) ^ adjacent(?h, ?he) ^
+						( exists_{?s : side, ?se : side} [
+							side-of(?u, ?s) ^ side-of(?e, ?se) ^ enemy(?s, ?se)
+						] )
+					] )
+				] ) ^
+				~(
+					exists_{?c : unit} [
+						at(?c, ?h) ^ combat-unit(?c) ^
+						( exists_{?s : side} [ side-of(?u, ?s) ^ side-of(?c, ?s) ] )
+					]
+				)
+			]
+		) ^
+				exists_{?h : hex, ?s : side} [
+					at(?u, ?h) ^ side-of(?u, ?s) ^
+					~( exists_{?to : hex} [
+						adjacent(?h, ?to) ^ ~(
+			exists_{?e : unit} [
+				~vedette(?e) ^
+				( exists_{?se : side} [ side-of(?e, ?se) ^ enemy(?s, ?se) ] ) ^
+				( at(?e, ?to) | ( exists_{?he : hex} [ at(?e, ?he) ^ adjacent(?to, ?he) ] ) )
+			]
+		)
+					] )
+				]
+		];
+
+		// ---------- r10.3.1.1 划定战斗 ----------
+		// r10.3.1.1 + 16.24（侦骑不能攻防）+ 18.13（车辆不能攻防）
+		// + 10.32（无桥不能进攻未冻结河流对岸，冻结或有桥可进攻）。
+		forall_{?a : unit, ?d : unit} [
+			declare-attack(?a, ?d) =>
+				phase-combat ^ in-contact(?a, ?d) ^
+				~road-march(?a) ^ ~charged-unit(?a) ^
+				~vedette(?a) ^ ~vedette(?d) ^
+				~vehicle(?a) ^ ~vehicle(?d) ^
+				~declared(?a, ?d) ^
+				( exists_{?ha : hex, ?hd : hex} [
+					at(?a, ?ha) ^ at(?d, ?hd) ^
+					( ~river-edge(?ha, ?hd) | frozen-edge(?ha, ?hd) | bridge-edge(?ha, ?hd) )
+				] )
+		];
+
+		// ---------- r10.4.1 战斗结算 ----------
+		forall_{?a : unit, ?d : unit} [
+			resolve-combat(?a, ?d) =>
+				declared(?a, ?d) ^ engaged(?a, ?d) ^ ~resolved(?a, ?d)
+		];
+	};
+
+	// 控制层进度 shaping reward（不是规则计分，规则计分在 12 章）：
+	// 完成战前撤退步骤 +1；每次结算掷骰 +1；所有已宣告战斗已结算后
+	// 关闭战斗阶段 +10。
+	reward =
+		  ( if ( control-end-pre-retreat ) then 1 else 0 )
+		+ ( sum_{?a : unit, ?d : unit} [ if ( resolve-combat(?a, ?d) ) then 1 else 0 ] )
+		+ ( if ( control-end-combat ^
+		        ( forall_{?a : unit, ?d : unit} [ declared(?a, ?d) => resolved(?a, ?d) ] ) )
+		    then 10 else 0 );
+}
+
+// ============================================================
+// 试点想定：互不连通的训练场（仅用于验证，不是规则数据）
+// ============================================================
+non-fluents napoleon-combat-10-pilot-nf {
+
+	domain = napoleon-combat-10;
+
+	objects {
+		unit : {
+			red-cav, red-art, red-ved-b, red-ved-g,
+			red-inf-c, red-inf-d, red-inf-e, red-inf-f,
+			red-inf-h, red-inf-i, red-inf-j, red-inf-k,
+			blue-inf-a, blue-inf-b, blue-inf-g,
+			blue-inf-c, blue-inf-d, blue-inf-e, blue-inf-f,
+			blue-inf-h, blue-inf-j, blue-inf-k,
+			blue-ved-h, blue-veh-i
+		};
+		hex : {
+			a1, a2, a3, a4,
+			b1, b2,
+			g1, g2, g3,
+			c1, c2,
+			d1, d2,
+			e1, e2,
+			f1, f2,
+			h1, h2,
+			i1, i2,
+			j1, j2,
+			k1, k2
+		};
+		side : { red, blue };
+	};
+
+	non-fluents {
+
+		// 双方阵营
+		side-of(red-cav, red);
+		side-of(red-art, red);
+		side-of(red-ved-b, red);
+		side-of(red-ved-g, red);
+		side-of(red-inf-c, red);
+		side-of(red-inf-d, red);
+		side-of(red-inf-e, red);
+		side-of(red-inf-f, red);
+		side-of(red-inf-h, red);
+		side-of(red-inf-i, red);
+		side-of(red-inf-j, red);
+		side-of(red-inf-k, red);
+		side-of(blue-inf-a, blue);
+		side-of(blue-inf-b, blue);
+		side-of(blue-inf-g, blue);
+		side-of(blue-inf-c, blue);
+		side-of(blue-inf-d, blue);
+		side-of(blue-inf-e, blue);
+		side-of(blue-inf-f, blue);
+		side-of(blue-inf-h, blue);
+		side-of(blue-inf-j, blue);
+		side-of(blue-inf-k, blue);
+		side-of(blue-ved-h, blue);
+		side-of(blue-veh-i, blue);
+		enemy(red, blue);
+		enemy(blue, red);
+
+		// 兵种/单位类型（combat-unit = 步兵/骑兵/炮兵；侦骑与车辆不是）
+		cavalry(red-cav);
+		artillery(red-art);
+		vedette(red-ved-b);
+		vedette(red-ved-g);
+		vedette(blue-ved-h);
+		vehicle(blue-veh-i);
+		combat-unit(red-cav);
+		combat-unit(red-art);
+		combat-unit(red-inf-c);
+		combat-unit(red-inf-d);
+		combat-unit(red-inf-e);
+		combat-unit(red-inf-f);
+		combat-unit(red-inf-h);
+		combat-unit(red-inf-i);
+		combat-unit(red-inf-j);
+		combat-unit(red-inf-k);
+		combat-unit(blue-inf-a);
+		combat-unit(blue-inf-b);
+		combat-unit(blue-inf-g);
+		combat-unit(blue-inf-c);
+		combat-unit(blue-inf-d);
+		combat-unit(blue-inf-e);
+		combat-unit(blue-inf-f);
+		combat-unit(blue-inf-h);
+		combat-unit(blue-inf-j);
+		combat-unit(blue-inf-k);
+
+		// 相邻关系（对称）
+		adjacent(a1, a2);
+		adjacent(a2, a1);
+		adjacent(a2, a3);
+		adjacent(a3, a2);
+		adjacent(a3, a4);
+		adjacent(a4, a3);
+		adjacent(b1, b2);
+		adjacent(b2, b1);
+		adjacent(g1, g2);
+		adjacent(g2, g1);
+		adjacent(g2, g3);
+		adjacent(g3, g2);
+		adjacent(c1, c2);
+		adjacent(c2, c1);
+		adjacent(d1, d2);
+		adjacent(d2, d1);
+		adjacent(e1, e2);
+		adjacent(e2, e1);
+		adjacent(f1, f2);
+		adjacent(f2, f1);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(i1, i2);
+		adjacent(i2, i1);
+		adjacent(j1, j2);
+		adjacent(j2, j1);
+		adjacent(k1, k2);
+		adjacent(k2, k1);
+
+		// 接触关系（可宣告攻击的单位对）
+		in-contact(red-inf-c, blue-inf-c);
+		in-contact(blue-inf-c, red-inf-c);
+		in-contact(red-inf-d, blue-inf-d);
+		in-contact(blue-inf-d, red-inf-d);
+		in-contact(red-inf-e, blue-inf-e);
+		in-contact(blue-inf-e, red-inf-e);
+		in-contact(red-inf-f, blue-inf-f);
+		in-contact(blue-inf-f, red-inf-f);
+		in-contact(red-inf-h, blue-ved-h);
+		in-contact(blue-ved-h, red-inf-h);
+		in-contact(red-inf-i, blue-veh-i);
+		in-contact(blue-veh-i, red-inf-i);
+		in-contact(red-inf-j, blue-inf-j);
+		in-contact(blue-inf-j, red-inf-j);
+		in-contact(red-inf-k, blue-inf-k);
+		in-contact(blue-inf-k, red-inf-k);
+
+		// 河流/桥/冻结：d 对有桥，e 对无桥未冻结，f 对冻结
+		river-edge(d1, d2);
+		river-edge(d2, d1);
+		bridge-edge(d1, d2);
+		bridge-edge(d2, d1);
+		river-edge(e1, e2);
+		river-edge(e2, e1);
+		river-edge(f1, f2);
+		river-edge(f2, f1);
+		frozen-edge(f1, f2);
+		frozen-edge(f2, f1);
+
+		// 10.3.1.1 的限制状态：道路行军与冲锋中的单位不能宣告进攻
+		road-march(red-inf-j);
+		charged-unit(red-inf-k);
+	};
+}
+
+instance napoleon-combat-10-pilot {
+
+	domain = napoleon-combat-10;
+	non-fluents = napoleon-combat-10-pilot-nf;
+
+	init-state {
+		// 战前撤退测试：a 线（蓝军在 a1，红军骑兵/炮兵在 a2）
+		at(red-cav, a2);
+		at(red-art, a2);
+		at(blue-inf-a, a1);
+
+		// 16.26：无路可退的红侦骑（b1-b2 死口袋）
+		at(red-ved-b, b2);
+		at(blue-inf-b, b1);
+
+		// 16.26：可退的侦骑（g2 与蓝军 g1 相邻，可退到 g3）
+		at(red-ved-g, g2);
+		at(blue-inf-g, g1);
+
+		// 普通接触
+		at(red-inf-c, c1);
+		at(blue-inf-c, c2);
+		// 有桥河流
+		at(red-inf-d, d1);
+		at(blue-inf-d, d2);
+		// 无桥未冻结河流
+		at(red-inf-e, e1);
+		at(blue-inf-e, e2);
+		// 冻结河流
+		at(red-inf-f, f1);
+		at(blue-inf-f, f2);
+		// 侦骑不能被攻击（蓝侦骑与己方步兵 h2 同格，故不必战前撤退）
+		at(red-inf-h, h1);
+		at(blue-inf-h, h2);
+		at(blue-ved-h, h2);
+		// 车辆不能被攻击
+		at(red-inf-i, i1);
+		at(blue-veh-i, i2);
+		// 道路行军不能进攻
+		at(red-inf-j, j1);
+		at(blue-inf-j, j2);
+		// 已冲锋单位不能进攻
+		at(red-inf-k, k1);
+		at(blue-inf-k, k2);
+
+		// 想定从战前撤退步骤开始
+		phase-combat-start;
+		phase-combat = false;
+		phase-pre-retreat-end = false;
+		die-roll = @d1;
+	};
+
+	max-nondef-actions = 1;
+	horizon = 40;
+	discount = 1.0;
+}

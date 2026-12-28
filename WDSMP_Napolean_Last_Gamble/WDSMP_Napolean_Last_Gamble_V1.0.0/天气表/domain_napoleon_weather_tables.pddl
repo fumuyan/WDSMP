@@ -22,7 +22,7 @@
 ;   (= (bombard-penalty 天气) n) / (= (artillery-factor 天气) x)
 ;   (= (infantry-factor 天气) x) / (= (move-factor 天气) x)
 ;
-; 与 23.0（domain/02-按章模块/23-weather.pddl）的关系：
+; 与 23.0（domain/chapter/23-weather.pddl）的关系：
 ;   沿用 weather / weather-effect / los-adj / bombard-forbidden /
 ;   charge-plus-1 / arstar-to-melee / river-frozen / artillery-factor /
 ;   infantry-factor / move-factor 这套词汇；

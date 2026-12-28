@@ -1,0 +1,189 @@
+domain vedettes-16 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		light-cavalry(unit) : { non-fluent, bool, default = false };
+		mixed-vedette(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		parent(unit, unit) : { non-fluent, bool, default = false };
+		ezoc__vedettes(hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		in-pool(unit) : { state-fluent, bool, default = false };
+		reduced(unit) : { state-fluent, bool, default = false };
+		full-strength(unit) : { state-fluent, bool, default = false };
+		accepted(unit) : { state-fluent, bool, default = false };
+		mp(unit) : { state-fluent, real, default = 0.0 };
+		phase-reorg : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		create-vedettes(unit, hex) : { action-fluent, bool, default = false };
+		create-mixed-vedettes(unit, hex) : { action-fluent, bool, default = false };
+		reassemble(unit, hex, unit) : { action-fluent, bool, default = false };
+		reassemble-mixed-vedettes(unit, hex, unit) : { action-fluent, bool, default = false };
+		control-begin-reorg : { action-fluent, bool, default = false };
+		control-begin-move : { action-fluent, bool, default = false };
+		roll-vedette-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) =
+			if (
+				( exists_{?v0 : unit} [ reassemble(?u, ?h, ?v0) | reassemble-mixed-vedettes(?u, ?h, ?v0) ] ) |
+				( exists_{?c : unit} [
+					( create-vedettes(?c, ?h) | create-mixed-vedettes(?c, ?h) ) ^
+					parent(?u, ?c) ^ vedette(?u) ^ in-pool(?u)
+				] )
+			)
+			then KronDelta(true)
+			else if (
+				create-vedettes(?u, ?h) |
+				( at(?u, ?h) ^ ( exists_{?c : unit, ?v0 : unit} [
+					( reassemble(?c, ?h, ?v0) | reassemble-mixed-vedettes(?c, ?h, ?v0) ) ^
+					parent(?u, ?c) ^ vedette(?u)
+				] ) )
+			)
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		in-pool'(?u) =
+			if ( ( exists_{?h : hex} [ create-vedettes(?u, ?h) ] ) ) then KronDelta(true)
+			else if ( ( exists_{?h : hex, ?v0 : unit} [ reassemble(?u, ?h, ?v0) | reassemble-mixed-vedettes(?u, ?h, ?v0) ] ) ) then KronDelta(false)
+			else if ( ( exists_{?c : unit, ?h : hex} [
+			             ( create-vedettes(?c, ?h) | create-mixed-vedettes(?c, ?h) ) ^
+			             parent(?u, ?c) ^ vedette(?u) ^ in-pool(?u) ] ) ) then KronDelta(false)
+			else if ( ( exists_{?c : unit, ?h : hex, ?v0 : unit} [
+			             ( reassemble(?c, ?h, ?v0) | reassemble-mixed-vedettes(?c, ?h, ?v0) ) ^
+			             parent(?u, ?c) ^ vedette(?u) ^ at(?u, ?h) ] ) ) then KronDelta(true)
+			else KronDelta(in-pool(?u));
+
+		full-strength'(?u) =
+			if ( ( exists_{?h : hex} [ create-mixed-vedettes(?u, ?h) ] ) ) then KronDelta(false)
+			else if ( ( exists_{?h : hex, ?v0 : unit} [ reassemble-mixed-vedettes(?u, ?h, ?v0) ] ) ) then KronDelta(true)
+			else KronDelta(full-strength(?u));
+
+		reduced'(?u) =
+			if ( ( exists_{?h : hex} [ create-mixed-vedettes(?u, ?h) ] ) ) then KronDelta(true)
+			else if ( ( exists_{?h : hex, ?v0 : unit} [ reassemble-mixed-vedettes(?u, ?h, ?v0) ] ) ) then KronDelta(false)
+			else KronDelta(reduced(?u));
+
+		accepted'(?u) =
+			if ( ( ( exists_{?h : hex, ?v0 : unit} [ reassemble(?u, ?h, ?v0) | reassemble-mixed-vedettes(?u, ?h, ?v0) ] ) ) ^
+			     ( exists_{?v : unit} [ vedette(?v) ^ parent(?v, ?u) ^ accepted(?v) ] ) )
+			then KronDelta(true)
+			else KronDelta(accepted(?u));
+
+		// real-valued deterministic CPF: inherits the vedette stack's MP minus 1
+		mp'(?u) =
+			if ( ( exists_{?h : hex, ?v0 : unit} [ reassemble(?u, ?h, ?v0) ] ) )
+			then ( sum_{?h : hex} [ sum_{?v0 : unit} [
+				if ( reassemble(?u, ?h, ?v0) ) then ( mp(?v0) - 1.0 ) else 0.0
+			] ] )
+			else mp(?u);
+
+		phase-reorg' =
+			if ( control-begin-reorg ) then KronDelta(true)
+			else if ( control-begin-move ) then KronDelta(false)
+			else KronDelta(phase-reorg);
+		phase-move' =
+			if ( control-begin-move ) then KronDelta(true)
+			else if ( control-begin-reorg ) then KronDelta(false)
+			else KronDelta(phase-move);
+
+		die-roll' =
+			if ( roll-vedette-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// r16.1.1.1 create-vedettes (non-mixed light cavalry leaves the map)
+		forall_{?c : unit, ?h : hex} [
+			create-vedettes(?c, ?h) =>
+				phase-reorg ^ light-cavalry(?c) ^ ~mixed-vedette(?c) ^
+				full-strength(?c) ^ ~reduced(?c) ^ at(?c, ?h)
+		];
+		forall_{?c : unit, ?h : hex} [
+			create-mixed-vedettes(?c, ?h) =>
+				phase-reorg ^ mixed-vedette(?c) ^ full-strength(?c) ^ ~reduced(?c) ^ at(?c, ?h)
+		];
+
+		// r16.1.2.1 reassemble: pooled mother, all on-map vedettes gathered, no EZOC
+		forall_{?c : unit, ?h : hex, ?v0 : unit} [
+			reassemble(?c, ?h, ?v0) =>
+				phase-move ^ ~mixed-vedette(?c) ^ in-pool(?c) ^
+				at(?v0, ?h) ^ vedette(?v0) ^ parent(?v0, ?c) ^ ( mp(?v0) >= 1.0 ) ^
+				~ezoc__vedettes(?h) ^
+				( forall_{?v : unit} [
+					( vedette(?v) ^ parent(?v, ?c) ^ ~in-pool(?v) ) => at(?v, ?h)
+				] )
+		];
+		forall_{?c : unit, ?h : hex, ?v0 : unit} [
+			reassemble-mixed-vedettes(?c, ?h, ?v0) =>
+				phase-move ^ mixed-vedette(?c) ^ reduced(?c) ^ at(?c, ?h) ^
+				at(?v0, ?h) ^ vedette(?v0) ^ parent(?v0, ?c) ^
+				~ezoc__vedettes(?h) ^
+				( forall_{?v : unit} [
+					( vedette(?v) ^ parent(?v, ?c) ^ ~in-pool(?v) ) => at(?v, ?h)
+				] )
+		];
+
+		control-begin-reorg => ~phase-reorg;
+		control-begin-move => ~phase-move;
+		roll-vedette-die =>
+			phase-move ^ ( exists_{?v : unit, ?h : hex} [ vedette(?v) ^ at(?v, ?h) ^ ~in-pool(?v) ] );
+
+		// 16.2 invariants: pool and map are exclusive; mixed reduced implies not full-strength
+		forall_{?u : unit} [ in-pool(?u) => ~( exists_{?h : hex} [ at(?u, ?h) ] ) ];
+		forall_{?u : unit} [ reduced(?u) => ~full-strength(?u) ];
+	};
+
+	reward = ( if ( ( exists_{?c : unit, ?h : hex} [
+		create-vedettes(?c, ?h) | create-mixed-vedettes(?c, ?h) |
+		( exists_{?v0 : unit} [ reassemble(?c, ?h, ?v0) | reassemble-mixed-vedettes(?c, ?h, ?v0) ] )
+	] ) ) then 1 else 0 );
+}
+
+non-fluents vedettes-16-nf {
+	domain = vedettes-16;
+	objects {
+		unit : { red-lc1, red-lc2, red-ved1, red-ved2 };
+		hex : { h1, h2 };
+	};
+	non-fluents {
+		light-cavalry(red-lc1);
+		light-cavalry(red-lc2);
+		vedette(red-ved1);
+		vedette(red-ved2);
+		parent(red-ved1, red-lc1);
+		parent(red-ved2, red-lc2);
+	};
+}
+
+instance vedettes-16-pilot {
+	domain = vedettes-16;
+	non-fluents = vedettes-16-nf;
+	init-state {
+		at(red-lc1, h1);
+		in-pool(red-ved1) = true;
+		in-pool(red-lc2) = true;
+		at(red-ved2, h2);
+		full-strength(red-lc1) = true;
+		full-strength(red-lc2) = true;
+		mp(red-ved2) = 2.0;
+		phase-reorg = true;
+		phase-move = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

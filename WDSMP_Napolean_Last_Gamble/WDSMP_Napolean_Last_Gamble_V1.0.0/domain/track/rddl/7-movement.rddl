@@ -1,0 +1,252 @@
+domain movement-7 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		road-edge(hex, hex) : { non-fluent, bool, default = false };
+		trail-edge(hex, hex) : { non-fluent, bool, default = false };
+		terrain-cost(unit, hex) : { non-fluent, real, default = 1.0 };
+		printed-mp(unit) : { non-fluent, real, default = 0.0 };
+		must-stop(unit) : { non-fluent, bool, default = false };
+		leader-blocked(unit, hex) : { non-fluent, bool, default = false };
+		vehicle-blocked(unit, hex) : { non-fluent, bool, default = false };
+		enemy-occupied(hex) : { non-fluent, bool, default = false };
+		may-move(unit) : { non-fluent, bool, default = false };
+		night-move-allowed(unit) : { non-fluent, bool, default = false };
+		march-step-forbidden(unit, hex, hex) : { non-fluent, bool, default = false };
+		leader(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		light-cavalry(unit) : { non-fluent, bool, default = false };
+		cavalry(unit) : { non-fluent, bool, default = false };
+		infantry(unit) : { non-fluent, bool, default = false };
+		stacked-move(unit) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		mp(unit) : { state-fluent, real, default = 0.0 };
+		moved(unit) : { state-fluent, bool, default = false };
+		road-march(unit) : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		phase-move-start : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		begin-move-phase : { action-fluent, bool, default = false };
+		control-end-move-phase : { action-fluent, bool, default = false };
+		move-one-hex(unit, hex) : { action-fluent, bool, default = false };
+		move-road-normal(unit, hex) : { action-fluent, bool, default = false };
+		move-road-march(unit, hex) : { action-fluent, bool, default = false };
+		move-minimum(unit, hex) : { action-fluent, bool, default = false };
+		declare-road-march(unit) : { action-fluent, bool, default = false };
+		end-road-march(unit) : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) =
+			if ( move-one-hex(?u, ?h) | move-road-normal(?u, ?h) | move-road-march(?u, ?h) | move-minimum(?u, ?h) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^
+			          ( exists_{?to : hex} [
+			              move-one-hex(?u, ?to) | move-road-normal(?u, ?to) |
+			              move-road-march(?u, ?to) | move-minimum(?u, ?to)
+			            ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		// real-valued deterministic CPFs are written as plain expressions (RDDL 2.0
+		// Dirac-valued; the reference simulator's KronDelta only accepts bool/int)
+		mp'(?u) =
+			if ( begin-move-phase )
+			then printed-mp(?u)
+			else if ( ( exists_{?to : hex} [ move-minimum(?u, ?to) ] ) )
+			then 0.0
+			else (
+				mp(?u) - (
+					( sum_{?to : hex} [ if ( move-one-hex(?u, ?to) ) then terrain-cost(?u, ?to) else 0.0 ] ) +
+					( sum_{?to : hex} [ if ( move-road-normal(?u, ?to) ) then 1.0 else 0.0 ] ) +
+					( sum_{?to : hex} [ if ( move-road-march(?u, ?to) ) then 0.5 else 0.0 ] ) +
+					( if ( end-road-march(?u) ) then 1.0 else 0.0 )
+				)
+			);
+
+		moved'(?u) =
+			if ( begin-move-phase )
+			then KronDelta(false)
+			else if ( ( exists_{?to : hex} [
+			              move-one-hex(?u, ?to) | move-road-normal(?u, ?to) |
+			              move-road-march(?u, ?to) | move-minimum(?u, ?to)
+			            ] ) )
+			then KronDelta(true)
+			else KronDelta(moved(?u));
+
+		road-march'(?u) =
+			if ( declare-road-march(?u) )
+			then KronDelta(true)
+			else if ( end-road-march(?u) )
+			then KronDelta(false)
+			else KronDelta(road-march(?u));
+
+		phase-move' =
+			if ( begin-move-phase ) then KronDelta(true)
+			else if ( control-end-move-phase ) then KronDelta(false)
+			else KronDelta(phase-move);
+		phase-move-start' = if ( begin-move-phase ) then KronDelta(false) else KronDelta(phase-move-start);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		begin-move-phase => phase-move-start;
+		control-end-move-phase => phase-move;
+
+		// r7.1.1 move-one-hex (non-road)
+		forall_{?u : unit, ?to : hex} [
+			move-one-hex(?u, ?to) =>
+				phase-move ^ ~must-stop(?u) ^ ~leader-blocked(?u, ?to) ^
+				~vehicle-blocked(?u, ?to) ^ may-move(?u) ^ night-move-allowed(?u) ^
+				~enemy-occupied(?to) ^
+				( mp(?u) >= terrain-cost(?u, ?to) ) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^
+					~road-edge(?h, ?to) ^ ~trail-edge(?h, ?to) ^
+					~march-step-forbidden(?u, ?h, ?to)
+				] )
+		];
+
+		// 7.52 non-road-march unit along road/trail: 1 MP
+		forall_{?u : unit, ?to : hex} [
+			move-road-normal(?u, ?to) =>
+				phase-move ^ ~must-stop(?u) ^ ~leader-blocked(?u, ?to) ^
+				~vehicle-blocked(?u, ?to) ^ ~road-march(?u) ^ may-move(?u) ^
+				night-move-allowed(?u) ^ ~enemy-occupied(?to) ^
+				( mp(?u) >= 1.0 ) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^
+					( road-edge(?h, ?to) | trail-edge(?h, ?to) ) ^
+					~march-step-forbidden(?u, ?h, ?to)
+				] )
+		];
+
+		// 7.52 road-march unit along road: 0.5 MP, no stacking / no passing road-marchers
+		forall_{?u : unit, ?to : hex} [
+			move-road-march(?u, ?to) =>
+				phase-move ^ ~must-stop(?u) ^ ~leader-blocked(?u, ?to) ^
+				~vehicle-blocked(?u, ?to) ^ road-march(?u) ^ may-move(?u) ^
+				night-move-allowed(?u) ^ ~enemy-occupied(?to) ^
+				~stacked-move(?u) ^
+				( mp(?u) >= 0.5 ) ^
+				~( exists_{?v : unit} [ at(?v, ?to) ^ road-march(?v) ] ) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^ road-edge(?h, ?to) ^
+					~march-step-forbidden(?u, ?h, ?to)
+				] )
+		];
+
+		// 7.3 minimum move: first move of the phase when the first hex costs more than mp
+		forall_{?u : unit, ?to : hex} [
+			move-minimum(?u, ?to) =>
+				phase-move ^ ~must-stop(?u) ^ ~leader-blocked(?u, ?to) ^
+				~vehicle-blocked(?u, ?to) ^ may-move(?u) ^ night-move-allowed(?u) ^
+				~enemy-occupied(?to) ^ ~moved(?u) ^
+				( terrain-cost(?u, ?to) > mp(?u) ) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^
+					~march-step-forbidden(?u, ?h, ?to)
+				] )
+		];
+
+		// r7.5.1.1 declare road march
+		forall_{?u : unit} [
+			declare-road-march(?u) =>
+				phase-move ^ may-move(?u) ^ ~road-march(?u) ^ ~leader(?u) ^ ~vedette(?u) ^
+				( exists_{?h : hex, ?h2 : hex} [ at(?u, ?h) ^ road-edge(?h, ?h2) ] )
+		];
+
+		// r7.5.6.1 end road march (costs 1 MP)
+		forall_{?u : unit} [
+			end-road-march(?u) => phase-move ^ road-march(?u) ^ ( mp(?u) >= 1.0 )
+		];
+
+		// 7.57: leaders and vedettes never enter road-march state
+		forall_{?u : unit} [ road-march(?u) => ~leader(?u) ^ ~vedette(?u) ];
+	};
+
+	reward = ( sum_{?u : unit, ?to : hex} [
+		if ( move-one-hex(?u, ?to) | move-road-normal(?u, ?to) | move-road-march(?u, ?to) | move-minimum(?u, ?to) )
+		then 1 else 0
+	] );
+}
+
+non-fluents movement-7-nf {
+	domain = movement-7;
+	objects {
+		unit : { red-inf, red-road, red-cav };
+		hex : { h1, h2, h3, h4 };
+	};
+	non-fluents {
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h2, h3);
+		adjacent(h3, h2);
+		adjacent(h3, h4);
+		adjacent(h4, h3);
+		adjacent(h1, h3);
+		adjacent(h3, h1);
+		road-edge(h1, h2);
+		road-edge(h2, h1);
+		road-edge(h2, h3);
+		road-edge(h3, h2);
+		road-edge(h3, h4);
+		road-edge(h4, h3);
+		infantry(red-inf);
+		infantry(red-road);
+		cavalry(red-cav);
+		light-cavalry(red-cav);
+		terrain-cost(red-inf, h2) = 1.0;
+		terrain-cost(red-inf, h3) = 1.0;
+		terrain-cost(red-inf, h4) = 1.0;
+		terrain-cost(red-road, h2) = 1.0;
+		terrain-cost(red-road, h3) = 1.0;
+		terrain-cost(red-road, h4) = 3.0;
+		terrain-cost(red-cav, h2) = 1.0;
+		terrain-cost(red-cav, h3) = 1.0;
+		terrain-cost(red-cav, h4) = 2.0;
+		printed-mp(red-inf) = 3.0;
+		printed-mp(red-road) = 3.0;
+		printed-mp(red-cav) = 4.0;
+		may-move(red-inf);
+		may-move(red-road);
+		may-move(red-cav);
+		night-move-allowed(red-inf);
+		night-move-allowed(red-road);
+		night-move-allowed(red-cav);
+	};
+}
+
+instance movement-7-pilot {
+	domain = movement-7;
+	non-fluents = movement-7-nf;
+	init-state {
+		at(red-inf, h1);
+		at(red-road, h1);
+		at(red-cav, h4);
+		phase-move-start = true;
+		phase-move = false;
+		mp(red-inf) = 0.0;
+		mp(red-road) = 0.0;
+		mp(red-cav) = 2.0;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

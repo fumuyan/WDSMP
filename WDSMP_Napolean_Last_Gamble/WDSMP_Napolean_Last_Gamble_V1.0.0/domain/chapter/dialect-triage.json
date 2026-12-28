@@ -1,0 +1,1933 @@
+[
+  {
+    "file": "10-combat.rules.md",
+    "chapter": "10-combat",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "10.2",
+        "reason": "战前撤退的先后手顺序与展示/撤退窗口由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "10.31",
+        "reason": "阶段末强制进攻的自动检查没有事件引擎，只能由控制层阶段信号触发与检查",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "10.33",
+        "reason": "多格/多堆叠战斗（最多 6 个进攻堆叠、堆叠整体进攻、一个堆叠进攻多个目标）需要动态堆叠集合与聚合，E-PDDL 无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "10.4",
+        "reason": "战斗结算的 D6 掷骰是随机结果，E-PDDL 没有概率效果，只能由控制层作为公开事件提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "r10.4.1",
+        "reason": "战斗掷骰（die d1..d6 各 1/6）需要概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "10.33",
+        "reason": "多格/多堆叠战斗（最多 6 个进攻堆叠、堆叠整体进攻、一个堆叠进攻多个目标）需要动态堆叠对象与聚合",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "10.2",
+        "reason": "战前撤退的先后手顺序与时点由控制层阶段驱动，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "r10.4.1",
+        "reason": "HDDL 无概率效果，D6 骰点由控制层随机源判定后以 die-outcome 输入",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "10.33",
+        "reason": "无一等堆叠对象与动态集合聚合，多格/多堆叠战斗由问题数据给定",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "10.33",
+        "reason": "RDDL 2.0 没有一等堆叠对象与动态集合聚合，多格/多堆叠战斗（最多 6 个进攻堆叠、堆叠整体进攻、一个堆叠进攻多个目标）只能近似为单位对单位的 declare-attack",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "11-combat-mods.rules.md",
+    "chapter": "11-combat-mods",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "11.1",
+        "reason": "地形战斗力修正（+50%、减半、加倍）需要向下取整/浮点运算，E-PDDL 数值语言没有 floor/ceil/mod 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "11.2",
+        "reason": "兵种协同修正需要按比例缩放与取整，E-PDDL 没有 floor/ceil 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "11.4",
+        "reason": "拿破仑的列修正需要倍率与取整，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "11.1",
+        "reason": "地形战斗力修正（+50%、减半、加倍）需要比例与取整/派生数值，MA-PDDL 数值语言无 floor/ceil/派生数值函数（用 strength 问题数据近似）",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "11.2",
+        "reason": "兵种协同修正依赖数值取整与表数据",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "11.4",
+        "reason": "拿破仑的列修正依赖派生数值列位移，精确取整口径不在方言内定义",
+        "notice": "2.3"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "12-combat-result.rules.md",
+    "chapter": "12-combat-result",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "12.1",
+        "reason": "Ex“至少一半”及结果表取整需要 floor/ceil 与派生数值函数，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "12.2",
+        "reason": "近战表 2D6 的 36 支随机结果需要概率效果，E-PDDL 没有概率，结果只能由控制层提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "12.3",
+        "reason": "战斗结果、撤退与推进的自动处理顺序由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "12.3.4",
+        "reason": "无路可退的 50/50 消灭/等待回复掷骰是随机结果，E-PDDL 没有概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "12.4",
+        "reason": "战后推进不能超过堆叠、受堆叠限制需要动态堆叠集合与基数，E-PDDL 无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "12.34",
+        "reason": "部分撤退路径被挡/包围的判定需要图搜索与最短路，派生谓词不能递归且没有内建路径搜索",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "12.1",
+        "reason": "Ex“至少一半”与结果表取整需要 floor/ceil 及派生数值，MA-PDDL 数值语言无取整（用 retreat-distance/问题数据近似）",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "12.34",
+        "reason": "部分路径被挡的判定需要路径搜索，MA-PDDL 派生谓词不递归且无最短路",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "r12.3.4.1",
+        "reason": "无路可退按 1/2 掷骰处置（waiting/eliminated）为概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "12.3",
+        "reason": "撤退/推进的完整顺序由控制层阶段驱动，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "12.4",
+        "reason": "战后推进的堆叠上限需要动态堆叠身份，MA-PDDL 无一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "12.1",
+        "reason": "HDDL 无概率效果，CRT 查表与骰点结果由控制层随机源判定后以 outcome 系列 输入",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "12.2",
+        "reason": "HDDL 无概率效果，36 支近战骰点表由控制层查表后以 melee-outcome 输入",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "12.4",
+        "reason": "无一等堆叠对象与动态集合聚合，战后推进的堆叠限制由问题数据给定",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "13-artillery.rules.md",
+    "chapter": "13-artillery",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "13.1",
+        "reason": "炮击阶段开始与逐单位/逐格炮击标记的自动清除由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.3",
+        "reason": "炮击掷骰与 bomb-table 查表是随机结果，E-PDDL 没有概率效果，只能由控制层提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.5",
+        "reason": "反炮兵减半需要取整，E-PDDL 数值语言没有 floor/ceil 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.35",
+        "reason": "炮击战斗力修正需要倍率与取整，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.36",
+        "reason": "炮击距离修正需要取整/查表，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.37",
+        "reason": "炮击天气修正需要倍率与取整，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "13.38",
+        "reason": "炮击结果的自动执行顺序由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "13.5",
+        "reason": "反炮兵减半、炮击战斗力/距离/天气修正需要比例与取整，MA-PDDL 无数值取整与派生数值",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "r13.3.9.1",
+        "reason": "Dr 可改为 1R 的领军单位主动性检定 ((av ?u)/6) 为概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "13.1",
+        "reason": "炮击阶段的开始与结果执行时点由控制层阶段驱动（begin-bombard-phase 消费 phase-bombard-start）",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "r13.3.9.1",
+        "reason": "HDDL 无概率效果，坚守阵地检定的随机结果由控制层随机源判定后以 hold-ground-succeeds 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "13.38",
+        "reason": "炮击结果的后续执行依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "14-charge.rules.md",
+    "chapter": "14-charge",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "14.2",
+        "reason": "冲锋先掷 D6 得 roll 再查冲锋表，是随机结果；E-PDDL 没有概率效果，只能由控制层提供 roll/result",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "14.3",
+        "reason": "冲锋修正（地形/泥泞/夜晚的倍率与取整）需要派生数值与 floor/ceil，E-PDDL 无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "14.24",
+        "reason": "冲锋后的后续战斗（近战/结果结算）自动触发由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "14.2",
+        "reason": "冲锋掷骰（D6 → charge-roll）为概率效果，MA-PDDL 确定性档不能表达（由 PPDDL/控制层承载）",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "14.3",
+        "reason": "冲锋修正（天气 +1 骰点、方阵修正）需要骰点算术与取整，MA-PDDL 无派生数值",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "14.24",
+        "reason": "冲锋后的后续战斗/结果时点由控制层阶段驱动",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "14.2",
+        "reason": "HDDL 无概率效果，冲锋 D6 掷骰与冲锋表查表由控制层随机源判定后以 charge-roll-input/outcome 系列 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "14.24",
+        "reason": "冲锋后的后续战斗结果依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "15-fortifications.rules.md",
+    "chapter": "15-fortifications",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "15.31",
+        "reason": "工事化阵地防御加倍与构筑进度需要倍率/取整，E-PDDL 数值语言没有 floor/ceil 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "15.33",
+        "reason": "构筑工事掷骰的触发时机由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "15.33",
+        "reason": "构筑工事掷骰（1 完成，2–6 施工中）是随机结果，E-PDDL 没有概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "15.31",
+        "reason": "工事化阵地防御加倍需要比例运算与取整/派生数值，MA-PDDL 数值语言无 floor/ceil（用问题数据/动作变体近似）",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "15.33",
+        "reason": "构筑工事化阵地的掷骰（1 完成，2–6 施工中）为概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "15.33",
+        "reason": "HDDL 无概率效果，构筑工事化阵地的 1 或 2–6 掷骰由控制层随机源判定后以 build-roll 输入谓词 提供",
+        "notice": "2.8"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "16-vedettes.rules.md",
+    "chapter": "16-vedettes",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "16.22",
+        "reason": "侦骑同格最多 3 个与“整堆”需要动态堆叠集合与基数，E-PDDL 固定对象模型没有一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "16.24",
+        "reason": "与参战战斗单位同格的侦骑承受同一战斗结果（同格传播）需要动态堆叠身份与集合聚合，E-PDDL 无法完整表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "16.22",
+        "reason": "侦骑堆叠上限与同格结果传播依赖动态堆叠身份/集合聚合，MA-PDDL 只能用 parent/in-pool 谓词近似",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "16.24",
+        "reason": "侦骑承受同格战斗结果（12 的结果传播）依赖同格堆叠身份",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "16.22",
+        "reason": "无一等堆叠对象与动态集合聚合，侦骑堆叠上限与同格判定由问题数据/控制层预计算",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "16.24",
+        "reason": "无一等堆叠对象与动态集合聚合，侦骑结果传播依赖动态堆叠身份，由控制层给定",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "17-supply.rules.md",
+    "chapter": "17-supply",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "17.41",
+        "reason": "辎重车对“另一编制的一个堆叠”的服务关系需要动态堆叠集合与聚合，E-PDDL 固定对象模型只能由问题数据 train-serves 指认",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "17.41",
+        "reason": "补给线最近补给源/辎重车与路径需要图搜索与最短路，派生谓词不能递归且没有内建最近格/最值运算",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "17.41",
+        "reason": "辎重车与“另一编制的一个堆叠”的服务关系需要动态堆叠身份，MA-PDDL 无一等堆叠对象（用 train-serves 问题数据近似）",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "17.41",
+        "reason": "补给线到最近源/辎重车的选择需要路径搜索与最小聚合，MA-PDDL 派生谓词不递归且无最短路（用 path-* 问题数据预计算）",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "17.41",
+        "reason": "无一等堆叠对象与动态集合聚合，辎重车—堆叠的补给分配由问题数据 train-serves 给定",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "18-vehicles.rules.md",
+    "chapter": "18-vehicles",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "18.14",
+        "reason": "已架设浮桥邻敌时的即时掷骰/自动触发由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "18.14",
+        "reason": "浮桥邻敌的掷骰（1–3/4–6 结果）是随机结果，E-PDDL 没有概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "18.21",
+        "reason": "辎重车/浮桥车补给另一编制的堆叠需要动态堆叠集合与聚合，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "18.33",
+        "reason": "过浮桥的 +1/+2 需要取整，E-PDDL 数值语言没有 floor/ceil 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "18.33",
+        "reason": "过桥/浮桥的通行代价随边、单位类型与是否存在既有桥/浮桥而变，数值效果缺少通用条件选择",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "18.33",
+        "reason": "桥/浮桥路径代价与可达性需要图搜索/最短路，派生谓词不能递归且没有内建路径搜索",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "18.14",
+        "reason": "邻敌即时缴获/摧毁（1/2 概率分支）为概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "18.35",
+        "reason": "被缴获的完好浮桥/车辆的命运判定同样为概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "18.33",
+        "reason": "过浮桥 +1/+2 是条件化边相关的数值代价，MA-PDDL 数值效果无条件 if-then-else，只能按动作变体/问题数据近似",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "18.14",
+        "reason": "车辆邻敌的即时检定时点由控制层在移动/战斗阶段触发，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "18.14",
+        "reason": "HDDL 无概率效果，已架设浮桥邻敌的 1–3 无影响与 4–6 摧毁由控制层随机源判定后以 fate 输入谓词 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "18.35",
+        "reason": "HDDL 无概率效果，车辆被缴获或被摧毁的 1/2 分支由控制层随机源判定后以 fate 输入谓词 提供",
+        "notice": "2.8"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "19-reinforcements.rules.md",
+    "chapter": "19-reinforcements",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "19.21",
+        "reason": "堆叠进场与后续堆叠支付此前每个堆叠的进场消耗需要动态堆叠集合与聚合，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "19.23",
+        "reason": "过剩堆叠/后续堆叠的进场限制需要动态堆叠集合与基数，E-PDDL 无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "19.31",
+        "reason": "距进场格最近的可用格需要最近搜索/最短路，派生谓词不能递归且没有内建最近格运算",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "19.21",
+        "reason": "堆叠进场与过剩堆叠需要动态堆叠身份/集合计数（用 entry-prior-cost 问题数据近似）",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "19.31",
+        "reason": "最近进场格/最近可用格需要最短路与最小聚合，MA-PDDL 派生谓词不递归（用 entry-distance 数据预计算）",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "19.21",
+        "reason": "无一等堆叠对象与动态集合聚合，堆叠进场与过剩堆叠由问题数据给定",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "2-rules-chain.rules.md",
+    "chapter": "2-rules-chain",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [],
+    "owner_missing": {}
+  },
+  {
+    "file": "20-march-orders.rules.md",
+    "chapter": "20-march-orders",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "20.4",
+        "reason": "夜晚回合的时机与分派/移动阶段窗口由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "20.22",
+        "reason": "最慢速度与最短路径的比较/取整需要派生数值与 floor/ceil，E-PDDL 数值语言无法精确表达",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "20.22",
+        "reason": "最慢单位速度、通行性与道路行军的条件化代价需要按单位/地形选择数值，缺少通用条件选择",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "20.22",
+        "reason": "最短路径需要图搜索/最短路，派生谓词不能递归且没有内建最短路运算",
+        "notice": "2.5"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "20.51",
+        "reason": "全体撤退作用于整支部队/编制并逐单位释放，需要动态集合与聚合，E-PDDL 固定对象模型无法完整表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "20.21",
+        "reason": "行军命令目标是秘密写下的信息，MA-PDDL 完全可观察，march-order__march_orders 只是状态谓词",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "20.51",
+        "reason": "全体撤退的“整支部队/编制”需要动态集合身份，MA-PDDL 无一等堆叠/编制集合对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "20.22",
+        "reason": "最慢速度与最短路径的比较需要 floor/ceil、最小聚合与路径搜索，MA-PDDL 无派生数值/最短路（用 march-speed/march-route-step 数据近似）",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "20.4",
+        "reason": "夜晚/全体撤退的时机（命令何时生效、何时可解除）由控制层阶段驱动，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "20.21",
+        "reason": "HDDL 完全可观察，行军命令目标的秘密信息不能表达对手不可知",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "20.4",
+        "reason": "夜晚/全体撤退的生效时机依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "20.51",
+        "reason": "无一等堆叠/编制集合对象，全体撤退的整支部队范围由问题数据给定",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "20.21",
+        "reason": "行军命令目标是秘密信息；RDDL 完全可观察，本块只编码公开的 march-order/pending 状态，隐藏语义由 [认知] 承载",
+        "notice": "2.1"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "21-morale.rules.md",
+    "chapter": "21-morale",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [],
+    "owner_missing": {}
+  },
+  {
+    "file": "22-recovery.rules.md",
+    "chapter": "22-recovery",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "22.2",
+        "reason": "一次带回 2 个战斗单位 + 0–3 个侦骑需要动态堆叠集合与基数，E-PDDL 固定对象模型没有一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "22.12",
+        "reason": "回复检定（用所印主动值掷骰）是随机结果，E-PDDL 没有概率效果，只能由控制层提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "22.23",
+        "reason": "低士气编制重组时的消灭风险（5–6 消灭）是随机掷骰，E-PDDL 没有概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "22.24",
+        "reason": "重组失败的自动触发/后续时序由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "r22.1.2.1",
+        "reason": "回复检定 (printed-av ?u)/6 为概率效果，MA-PDDL 确定性档不能表达（由 PPDDL/控制层承载）",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "22.23",
+        "reason": "低士气编制重组时的消灭风险（5–6 消灭）为概率效果，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "22.2",
+        "reason": "一次带回 2 个战斗单位 + 0–3 个侦骑需要动态堆叠身份与集合计数，MA-PDDL 无一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "22.24",
+        "reason": "重组失败的时点与后续处理需控制层阶段驱动，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "r22.1.2.1",
+        "reason": "HDDL 无概率效果，回复检定的随机结果由控制层随机源判定后以 recovery-succeeds 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "22.23",
+        "reason": "HDDL 无概率效果，低士气重组检定由控制层随机源判定后以 reorg-risk-eliminate 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "22.2",
+        "reason": "无一等堆叠对象与动态集合聚合，一次带回 2 个战斗单位与 0–3 个侦骑由问题数据给定",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "22.24",
+        "reason": "重组失败与 OOC 的时机依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "23-weather.rules.md",
+    "chapter": "23-weather",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "23.11",
+        "reason": "天气掷骰是随机结果，E-PDDL 没有概率效果，只能由控制层作为公开事件提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "23.12",
+        "reason": "天气掷骰与逐回合持续是随机/时序过程，E-PDDL 没有概率效果与自动事件引擎",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "23.13",
+        "reason": "天气的 0.75/0.5 因子与移动加倍需要取整，E-PDDL 数值语言没有 floor/ceil 与派生数值函数",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "23.13",
+        "reason": "车辆/炮兵移动消耗加倍随天气/地形/单位类型而变，数值效果缺少通用条件选择",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "23.16",
+        "reason": "雷暴后“接下来 2 个回合为下雨加泥泞”的持续与叠加是随机时序，E-PDDL 没有概率与自动事件引擎",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "23.11",
+        "reason": "天气掷骰与持续（每小时/回合的随机结果）为概率效果，MA-PDDL 确定性档不能表达（由 PPDDL/控制层承载）",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "23.12",
+        "reason": "天气掷骰与持续同上",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "23.16",
+        "reason": "雷暴后“接下来 2 个回合下雨加泥泞”的随机持续与叠加需要概率/时序，MA-PDDL 确定性档不能表达",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "23.13",
+        "reason": "天气的 0.75/0.5 因子与移动加倍需要比例运算与取整/派生数值，MA-PDDL 数值语言无 floor/ceil",
+        "notice": "2.3"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "23.15",
+        "reason": "火源点燃/熄灭的自动触发时点由控制层阶段驱动，MA-PDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "23.11",
+        "reason": "HDDL 无概率效果，天气掷骰由控制层随机源判定后以 weather 输入谓词 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "23.12",
+        "reason": "HDDL 无概率效果，天气持续时间由控制层随机源与问题数据提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "23.16",
+        "reason": "雷暴后续 2 个回合的天气时序依赖控制层阶段驱动，HDDL 无事件引擎",
+        "notice": "2.7"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "24-cards.rules.md",
+    "chapter": "24-cards",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "24.2",
+        "reason": "洗牌是对牌堆排列的隐藏随机过程，E-PDDL 没有概率效果且无法枚举排列，只能由控制层提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "24.3",
+        "reason": "从牌堆顶抓牌依赖隐藏随机牌序，E-PDDL 没有概率效果，牌堆顶顺序只能由控制层/问题数据提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "24.31",
+        "reason": "模式卡抓取依赖牌堆随机顺序，E-PDDL 没有概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "24.8",
+        "reason": "战斗阶段战术卡的清理/使用时点由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "24.36",
+        "reason": "战斗阶段也可以打战术卡（时点与计数）由控制层阶段信号驱动，E-PDDL 没有自动事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "chapter:24-cards",
+        "reason": "100 张卡牌的自然语言效果不能由 PDDL 自动解释，需逐卡人工翻译为动作/条件效果或问题数据",
+        "notice": "2.9"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.22",
+        "reason": "手牌暗置与牌堆顺序在完全可观察的 MA-PDDL 中只是 in-hand/in-deck 状态谓词，不能阻止求解器推理",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.23",
+        "reason": "牌堆洗回/洗牌的隐藏随机观察不能由确定性 MA-PDDL 表达",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.2",
+        "reason": "洗牌与牌堆随机顺序为概率效果，MA-PDDL 确定性档不能表达（由 PPDDL/控制层承载）",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.3",
+        "reason": "抓牌/卡牌阶段的自动流程与随机抽牌时点由控制层驱动",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.8",
+        "reason": "战斗阶段战术卡的具体随机结果与时点由控制层驱动",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "24.39",
+        "reason": "逐张卡牌的指示文本/长期效果需要自然语言翻译，PDDL 不能自动解释",
+        "notice": "2.9"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.1",
+        "reason": "卡牌自然语言效果不能由 HDDL 自动解释，逐卡效果由问题数据/控制层提供",
+        "notice": "2.9"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.22",
+        "reason": "HDDL 完全可观察，手牌暗置不能表达对手不可知",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.23",
+        "reason": "HDDL 完全可观察，牌堆洗回顺序不能表达对手不可知",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.2",
+        "reason": "HDDL 无概率效果，洗牌随机顺序由控制层随机源与问题数据提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.3",
+        "reason": "HDDL 无概率效果，抓牌顺序与牌堆随机由控制层随机源与问题数据提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.36",
+        "reason": "战斗阶段战术卡的触发时机依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "24.8",
+        "reason": "各战斗阶段一张战术卡的重置时机依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "24.22",
+        "reason": "手牌暗置/牌堆顺序是隐藏信息；RDDL 完全可观察，本块只编码公开的 in-hand/in-deck/played 状态，隐藏语义由 [认知] 承载",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "24.2",
+        "reason": "洗牌与牌堆随机顺序的完整模型超出本块；以 roll-card-die 登记控制层 D6 熵源，牌序由控制层维护",
+        "notice": "2.8"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "3-stacking.rules.md",
+    "chapter": "3-stacking",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "3.2",
+        "reason": "同格堆叠上限与同师整堆需要动态堆叠集合、集合基数与聚合，E-PDDL 没有一等堆叠/集合对象，只能用同格谓词与问题数据近似",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "3.3",
+        "reason": "浮桥/辎重车“不能与任何类型单位同格”要对同格全部单位做动态集合判定，E-PDDL 无法聚合计数",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "3.2",
+        "reason": "堆叠上限需要一等“堆叠”对象与动态集合计数，MA-PDDL 无集合/基数运算符，只能以 stack-count 数值近似",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "3.3",
+        "reason": "同师整堆与车辆/浮桥车不得堆叠依赖动态堆叠身份",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "3.2",
+        "reason": "无一等堆叠对象与动态集合计数，堆叠上限只能由问题数据谓词 stack-legal 预计算",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "3.3",
+        "reason": "无一等堆叠对象与动态集合聚合，浮桥/辎重车与同格单位的关系由问题数据给定",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "4-zoc.rules.md",
+    "chapter": "4-zoc",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [],
+    "owner_missing": {}
+  },
+  {
+    "file": "5-leaders.rules.md",
+    "chapter": "5-leaders",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "5.23",
+        "reason": "将领、编制与战后推进的组合需要动态堆叠集合与聚合，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "5.3",
+        "reason": "将领与编制的指挥/堆叠关系依赖动态集合身份，E-PDDL 只能用固定对象与同格谓词近似",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "5.41",
+        "reason": "与己方战斗单位堆叠的将领撤退/战后推进需要动态堆叠身份与集合聚合，E-PDDL 无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "5.42",
+        "reason": "将领撤退检定是 5/6 与 1/6 的随机掷骰结果，E-PDDL 没有概率效果，只能由控制层作为公开事件提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "5.3",
+        "reason": "将领与编制/堆叠的组合（统帅与所属编制、战后推进堆叠）需要动态集合身份，MA-PDDL 无一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "5.41",
+        "reason": "将领被俘/移开的 1–5/6 掷骰需要概率效果，MA-PDDL 确定性档不能表达（由 PPDDL/控制层承载）",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "5.42",
+        "reason": "与己方战斗单位堆叠的将领撤退检定（5/6 随堆叠撤退、1/6 被俘）为概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "5.41",
+        "reason": "HDDL 无概率效果，1–5 移开与 6 被俘的随机分支由控制层随机源判定后以输入谓词提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "5.42",
+        "reason": "HDDL 无概率效果，5/6 随堆叠撤退与 1/6 被俘的随机分支由控制层随机源判定",
+        "notice": "2.8"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "6-command.rules.md",
+    "chapter": "6-command",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[多智]",
+        "rule": "r6.3.1.1",
+        "reason": "军官主动性检定 (av ?o)/6 的概率分支需要概率效果，MA-PDDL 确定性档不可表达，由 PPDDL/控制层承载",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "r6.3.2.1",
+        "reason": "战斗单位主动性检定 (av ?u)/6 的概率分支同样需要概率效果",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "21.2",
+        "reason": "低士气军官/战斗单位的主动性检定 AV-1 仍是概率检定",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "6.1",
+        "reason": "整师堆叠、道路行军纵队与指挥链需要动态编队集合身份，MA-PDDL 无一等堆叠对象（以 in-range/same-org 谓词近似）",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "6.1",
+        "reason": "整师堆叠、道路行军纵队与指挥链需要动态堆叠集合与集合聚合，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "6.4",
+        "reason": "整师堆叠与道路行军纵队的动态集合判定无法用 E-PDDL 固定对象/聚合表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "6.31",
+        "reason": "军官主动性检定是 D6 随机掷骰（AV/6），E-PDDL 无概率效果，结果只能由控制层作为公开事件提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "6.32",
+        "reason": "战斗单位主动性检定是 D6 随机掷骰（AV/6），E-PDDL 无概率效果，结果只能由控制层作为公开事件提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "r6.3.1.1",
+        "reason": "HDDL 无概率效果，军官主动性检定的随机结果由控制层随机源判定后以 check-succeeds 提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "r6.3.2.1",
+        "reason": "HDDL 无概率效果，战斗单位主动性检定的随机结果由控制层随机源判定后以 unit-check-succeeds 提供",
+        "notice": "2.8"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "7-movement.rules.md",
+    "chapter": "7-movement",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "7.53",
+        "reason": "道路行军的堆叠/纵队限制需要动态堆叠集合与基数，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "7.55",
+        "reason": "道路行军的纵队限制需要对同格/同路单位做动态集合判定，E-PDDL 无法聚合",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "7.6",
+        "reason": "桥梁/浮桥的通行代价随边、单位类型与是否道路行军而变，PDDL 数值效果缺少通用条件选择，E-PDDL 不能精确表达",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "7.53",
+        "reason": "道路行军的堆叠/纵队限制需要动态堆叠身份，MA-PDDL 无一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "7.6",
+        "reason": "桥梁/浮桥的通行代价是条件化/边相关数值代价，MA-PDDL 数值效果只能按动作变体或问题数据近似",
+        "notice": "2.4"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "7.53",
+        "reason": "无一等堆叠对象与动态集合计数，道路行军堆叠/纵队限制由控制层预计算成许可谓词",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "8-hidden.rules.md",
+    "chapter": "8-hidden",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "8.2",
+        "reason": "遮盖算子的“最上面单位”与堆叠身份需要动态堆叠集合，E-PDDL 固定对象模型没有一等堆叠对象",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "8.3",
+        "reason": "侦察表对隐藏单位的展示是隐藏随机观察（掷骰/查表）；E-PDDL 的 sensing 只处理可观察命题，没有概率效果，结果只能由控制层提供",
+        "notice": "2.8"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "8.1",
+        "reason": "MA-PDDL 是完全可观察的规划语义，隐藏信息只能以 hidden 谓词近似，不能阻止规划器/对手使用这些事实",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "8.2",
+        "reason": "遮盖算子的“最上面单位”与隐藏展示需要堆叠顺序/动态堆叠身份",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "8.3",
+        "reason": "展示时点（战斗阶段开始/驱逐/撤退推进/进入控制区）依赖自动触发，MA-PDDL 无事件引擎，只能由控制层调用本块动作",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "8.5",
+        "reason": "战斗阶段结束时的重新隐藏同为自动触发，需控制层调用",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "8.1",
+        "reason": "HDDL 完全可观察，隐藏部队与遮盖算子不能表达对手不可知",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "8.2",
+        "reason": "HDDL 完全可观察且无一等堆叠对象，遮盖算子的最上面单位与隐藏身份不能表达",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "8.3",
+        "reason": "展示时刻的自动触发依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "8.5",
+        "reason": "重新隐藏的自动触发依赖控制层阶段时序，HDDL 无事件引擎",
+        "notice": "2.7"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "8.1",
+        "reason": "RDDL 完全可观察，隐藏部队/遮盖算子的秘密语义由 [认知] 承载，本模型只编码公开的 hidden/revealed 状态转移",
+        "notice": "2.1"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "8.2",
+        "reason": "遮盖算子的最上面单位与动态堆叠属于堆叠对象模型，RDDL 只能按公开隐藏标记近似",
+        "notice": "2.2"
+      }
+    ],
+    "owner_missing": {}
+  },
+  {
+    "file": "9-expulsion.rules.md",
+    "chapter": "9-expulsion",
+    "required": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "optional": [],
+    "required_present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "required_missing": [],
+    "optional_missing": [],
+    "unlandable": [
+      {
+        "dialect": "[认知]",
+        "rule": "9.11",
+        "reason": "多方格控制区与“至该格所有单位战斗力之和”的防御聚合需要动态集合与求和，E-PDDL 固定对象模型无法表达",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[认知]",
+        "rule": "9.12",
+        "reason": "驱逐判定依赖对同格全部单位战斗力的动态聚合，E-PDDL 没有集合/求和运算",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[多智]",
+        "rule": "9.11",
+        "reason": "防御战斗力是至该格所有单位战斗力之和（动态集合聚合），MA-PDDL 无集合求和，只能以 defense-strength 问题数据近似",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[HDDL]",
+        "rule": "9.11",
+        "reason": "无一等堆叠对象与动态集合聚合，多格控制区与防御战斗力合计只能由问题数据预计算",
+        "notice": "2.2"
+      },
+      {
+        "dialect": "[随机] RDDL",
+        "rule": "9.12",
+        "reason": "驱逐时双方展示相关单位涉及隐藏信息；RDDL 完全可观察，本块只编码公开的 hidden/revealed 状态转移（隐藏语义由 [认知] 承载）",
+        "notice": "2.1"
+      }
+    ],
+    "owner_missing": {}
+  }
+]

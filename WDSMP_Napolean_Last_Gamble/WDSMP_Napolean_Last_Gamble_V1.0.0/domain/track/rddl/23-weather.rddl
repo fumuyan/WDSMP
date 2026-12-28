@@ -1,0 +1,93 @@
+domain weather-23 {
+	requirements = { reward-deterministic };
+
+	types {
+		hex : object;
+		weather-kind : object;
+		effect-kind : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		weather-effect(weather-kind, effect-kind) : { non-fluent, bool, default = false };
+		between(hex, hex, hex) : { non-fluent, bool, default = false };
+
+		weather(weather-kind) : { state-fluent, bool, default = false };
+		fire(hex) : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		control-set-weather(weather-kind) : { action-fluent, bool, default = false };
+		control-ignite-fire(hex) : { action-fluent, bool, default = false };
+		extinguish-fire(hex) : { action-fluent, bool, default = false };
+		roll-weather-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		weather'(?w) =
+			if ( control-set-weather(?w) ) then KronDelta(true)
+			else if ( ( exists_{?w2 : weather-kind} [ control-set-weather(?w2) ] ) ) then KronDelta(false)
+			else KronDelta(weather(?w));
+
+		fire'(?h) =
+			if ( extinguish-fire(?h) ) then KronDelta(false)
+			else if ( control-ignite-fire(?h) ) then KronDelta(true)
+			else KronDelta(fire(?h));
+
+		die-roll' =
+			if ( roll-weather-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// 23.15 extinguish-fire requires fire and an extinguishing weather
+		forall_{?h : hex} [
+			extinguish-fire(?h) =>
+				fire(?h) ^
+				( exists_{?w : weather-kind} [ weather(?w) ^ weather-effect(?w, extinguishes-fire) ] )
+		];
+		forall_{?h : hex} [ control-ignite-fire(?h) => ~fire(?h) ];
+		forall_{?w : weather-kind} [ control-set-weather(?w) => ~weather(?w) ];
+
+		roll-weather-die => ( exists_{?w : weather-kind} [ weather(?w) ] );
+
+		// exactly one current weather kind
+		( ( sum_{?w : weather-kind} [ if ( weather(?w) ) then 1 else 0 ] ) >= 1 ) ^
+		( ( sum_{?w : weather-kind} [ if ( weather(?w) ) then 1 else 0 ] ) <= 1 );
+
+	};
+
+	reward = ( if ( ( exists_{?h : hex} [ extinguish-fire(?h) | control-ignite-fire(?h) ] ) ) then 1 else 0 )
+	       + ( if ( ( exists_{?w : weather-kind} [ control-set-weather(?w) ] ) ) then 1 else 0 );
+}
+
+non-fluents weather-23-nf {
+	domain = weather-23;
+	objects {
+		hex : { h1, h2, h3 };
+		weather-kind : { w-clear, w-rain, w-storm };
+		effect-kind : { e-los-adj, e-extinguishes, e-bombard-forbidden, e-charge-plus-1 };
+	};
+	non-fluents {
+		between(h1, h2, h3);
+		weather-effect(w-rain, e-extinguishes);
+		weather-effect(w-storm, e-extinguishes);
+		weather-effect(w-rain, e-los-adj);
+		weather-effect(w-storm, e-bombard-forbidden);
+		weather-effect(w-rain, e-charge-plus-1);
+	};
+}
+
+instance weather-23-pilot {
+	domain = weather-23;
+	non-fluents = weather-23-nf;
+	init-state {
+		weather(w-clear) = true;
+		fire(h2) = true;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

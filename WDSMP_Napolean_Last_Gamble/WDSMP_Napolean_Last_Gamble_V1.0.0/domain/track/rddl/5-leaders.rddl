@@ -1,0 +1,173 @@
+domain leaders-5 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+	};
+
+	pvariables {
+		leader(unit) : { non-fluent, bool, default = false };
+		officer(unit) : { non-fluent, bool, default = false };
+		is-commander(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		same-org(unit, unit) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		return-turn(unit) : { non-fluent, int, default = 0 };
+		av(unit) : { non-fluent, int, default = 3 };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		captured(unit) : { state-fluent, bool, default = false };
+		off-map(unit) : { state-fluent, bool, default = false };
+		leader-at-risk(unit) : { state-fluent, bool, default = false };
+		leader-retreat-pending(unit) : { state-fluent, bool, default = false };
+		turn : { state-fluent, int, default = 1 };
+
+		check-move(unit) : { interm-fluent, bool, level = 1 };
+
+		leader-capture-check(unit, hex) : { action-fluent, bool, default = false };
+		leader-retreat-check(unit, hex) : { action-fluent, bool, default = false };
+		leader-returns(unit, hex) : { action-fluent, bool, default = false };
+		control-mark-at-risk(unit) : { action-fluent, bool, default = false };
+		control-mark-retreat-pending(unit) : { action-fluent, bool, default = false };
+		advance-turn : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		// 5.41/5.42: 5/6 survive, 1/6 captured (a D6 outcome of 1..5 vs 6)
+		check-move(?l) = Bernoulli(5/6);
+
+		at'(?l, ?h) =
+			if ( leader-returns(?l, ?h) |
+			     ( ( leader-capture-check(?l, ?h) | leader-retreat-check(?l, ?h) ) ^ check-move(?l) ) )
+			then KronDelta(true)
+			else if ( ( exists_{?to : hex} [ leader-capture-check(?l, ?to) | leader-retreat-check(?l, ?to) ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?l, ?h));
+
+		captured'(?l) =
+			if ( ( exists_{?to : hex} [ leader-capture-check(?l, ?to) | leader-retreat-check(?l, ?to) ] ) ^ ~check-move(?l) )
+			then KronDelta(true)
+			else KronDelta(captured(?l));
+
+		off-map'(?l) =
+			if ( ( exists_{?to : hex} [ leader-capture-check(?l, ?to) | leader-retreat-check(?l, ?to) ] ) ^ ~check-move(?l) )
+			then KronDelta(true)
+			else if ( ( exists_{?h : hex} [ leader-returns(?l, ?h) ] ) )
+			then KronDelta(false)
+			else KronDelta(off-map(?l));
+
+		leader-at-risk'(?l) =
+			if ( control-mark-at-risk(?l) )
+			then KronDelta(true)
+			else if ( ( exists_{?to : hex} [ leader-capture-check(?l, ?to) ] ) )
+			then KronDelta(false)
+			else KronDelta(leader-at-risk(?l));
+
+		leader-retreat-pending'(?l) =
+			if ( control-mark-retreat-pending(?l) )
+			then KronDelta(true)
+			else if ( ( exists_{?to : hex} [ leader-retreat-check(?l, ?to) ] ) )
+			then KronDelta(false)
+			else KronDelta(leader-retreat-pending(?l));
+
+		// 5.52: returning reduces AV by 1
+		av'(?l) =
+			if ( ( exists_{?h : hex} [ leader-returns(?l, ?h) ] ) )
+			then KronDelta(av(?l) - 1)
+			else KronDelta(av(?l));
+
+		turn' = if ( advance-turn ) then KronDelta(turn + 1) else KronDelta(turn);
+	};
+
+	state-action-constraints {
+		// 5.41: leader at risk (1-5 displaced, 6 captured)
+		forall_{?l : unit, ?to : hex} [
+			leader-capture-check(?l, ?to) =>
+				leader(?l) ^ leader-at-risk(?l) ^ ~captured(?l) ^ ~off-map(?l) ^
+				( exists_{?h : hex} [ at(?l, ?h) ] )
+		];
+
+		// 5.42: leader retreating with a stack (1-5 retreats, 6 captured)
+		forall_{?l : unit, ?to : hex} [
+			leader-retreat-check(?l, ?to) =>
+				leader(?l) ^ leader-retreat-pending(?l) ^ ~captured(?l) ^ ~off-map(?l) ^
+				( exists_{?h : hex} [ at(?l, ?h) ] )
+		];
+
+		// 5.52: alternative officer returns two turns later
+		forall_{?l : unit, ?h : hex} [
+			leader-returns(?l, ?h) =>
+				leader(?l) ^ off-map(?l) ^ ~captured(?l) ^ ~is-commander(?l) ^
+				( turn == return-turn(?l) ) ^
+				( exists_{?u : unit} [
+					combat-unit(?u) ^
+					( at(?u, ?h) | ( exists_{?h2 : hex} [ at(?u, ?h2) ^ adjacent(?h, ?h2) ] ) ) ^
+					( is-commander(?l) | same-org(?u, ?l) )
+				] )
+		];
+
+		forall_{?l : unit} [
+			control-mark-at-risk(?l) => leader(?l) ^ ~captured(?l) ^ ~off-map(?l)
+		];
+		forall_{?l : unit} [
+			control-mark-retreat-pending(?l) =>
+				leader(?l) ^ ~captured(?l) ^ ~off-map(?l) ^
+				( exists_{?h : hex} [ at(?l, ?h) ] )
+		];
+
+		// invariants: captured => off-map and not on the map; pending/at-risk
+		// leaders are on the map and not captured
+		forall_{?l : unit} [ captured(?l) => off-map(?l) ];
+		forall_{?l : unit} [ captured(?l) => ~( exists_{?h : hex} [ at(?l, ?h) ] ) ];
+		forall_{?l : unit} [ leader-at-risk(?l) => ~captured(?l) ];
+		forall_{?l : unit} [ leader-retreat-pending(?l) => ~captured(?l) ];
+	};
+
+	reward =
+		  ( if ( ( exists_{?l : unit, ?h : hex} [ leader-returns(?l, ?h) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?l : unit, ?to : hex} [ leader-capture-check(?l, ?to) | leader-retreat-check(?l, ?to) ] ) ) then 1 else 0 );
+}
+
+non-fluents leaders-5-nf {
+	domain = leaders-5;
+	objects {
+		unit : { red-leader, blue-leader, red-inf1, blue-inf };
+		hex : { h1, h2, h3 };
+	};
+	non-fluents {
+		leader(red-leader);
+		leader(blue-leader);
+		officer(red-leader);
+		combat-unit(red-inf1);
+		combat-unit(blue-inf);
+		same-org(red-inf1, red-leader);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h1, h3);
+		adjacent(h3, h1);
+		return-turn(blue-leader) = 2;
+		av(red-leader) = 3;
+		av(blue-leader) = 4;
+		av(red-inf1) = 2;
+		av(blue-inf) = 2;
+	};
+}
+
+instance leaders-5-pilot {
+	domain = leaders-5;
+	non-fluents = leaders-5-nf;
+	init-state {
+		at(red-leader, h1);
+		at(red-inf1, h1);
+		at(blue-inf, h2);
+		leader-at-risk(red-leader);
+		leader-retreat-pending(red-leader);
+		off-map(blue-leader);
+		captured(blue-leader) = false;
+		turn = 1;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

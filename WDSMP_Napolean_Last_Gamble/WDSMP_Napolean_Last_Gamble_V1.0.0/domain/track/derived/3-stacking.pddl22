@@ -1,0 +1,71 @@
+(define (domain napoleon-3-stacking-derived)
+  (:requirements :adl :numeric-fluents :derived-predicates)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (has-officer ?h - hex)
+    (in ?u - unit ?h - hex)
+    (no-vehicle-stack ?h - hex)
+    (phase-end)
+    (pontoon ?u - unit)
+    (road-march ?u - unit)
+    (same-division-hex ?h - hex)
+    (same-division-unit ?u1 ?u2 - combat-unit)
+    (stack-legal ?h - hex)
+    (train ?u - unit)
+  )
+  (:functions
+    (infantry-count ?h - hex)
+    (stack-count ?h - hex)
+    (vedette-count ?h - hex)
+  )
+  ;; 规则：3-stacking derived — 3.1 的代价、3.3 的道路行军/浮桥限制是对 7 移动与 18 移开动作的 / 接口，写在文件末尾的注释里，不在本域新增动作。
+  (:derived (same-division-hex ?h - hex)
+      (forall (?u1 ?u2 - combat-unit)
+        (or (not (and (in ?u1 ?h) (in ?u2 ?h)))
+            (same-division-unit ?u1 ?u2))))
+  ;; 规则：3-stacking derived — 3.3：浮桥与辎重车不能与任何类型的单位堆叠（含其他车辆）
+  (:derived (no-vehicle-stack ?h - hex)
+      (not (exists (?u ?v - unit)
+             (and (in ?u ?h) (in ?v ?h) (not (= ?u ?v))
+                  (or (pontoon ?u) (train ?u) (pontoon ?v) (train ?v))))))
+  ;; 规则：3-stacking derived — 3.21 / 3.22 / 3.23 / 3.24 的合取
+  (:derived (stack-legal ?h - hex)
+      (and
+        (no-vehicle-stack ?h)
+        
+        (or (<= (stack-count ?h) 2)
+            (and (same-division-hex ?h) (<= (stack-count ?h) 3))
+            (and (has-officer ?h) (<= (stack-count ?h) 5)))
+        
+        (or (not (has-officer ?h))
+            (and (same-division-hex ?h) (<= (infantry-count ?h) 3))
+            (and (not (same-division-hex ?h)) (<= (infantry-count ?h) 2)))
+        
+        (<= (vedette-count ?h) 3)))
+)

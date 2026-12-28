@@ -1,0 +1,205 @@
+domain expulsion-9 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		same-side(unit, unit) : { non-fluent, bool, default = false };
+		active-unit(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		attack-strength(unit) : { non-fluent, real, default = 1.0 };
+		defense-strength(unit) : { non-fluent, real, default = 1.0 };
+		move-cost(hex) : { non-fluent, real, default = 1.0 };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		mp(unit) : { state-fluent, real, default = 0.0 };
+		hidden(unit) : { state-fluent, bool, default = false };
+		revealed(unit) : { state-fluent, bool, default = false };
+		road-march(unit) : { state-fluent, bool, default = false };
+		movement-ended(unit) : { state-fluent, bool, default = false };
+		retreat-pending(unit) : { state-fluent, bool, default = false };
+		expelled(unit) : { state-fluent, bool, default = false };
+		expelled-count(unit) : { state-fluent, int, default = 0 };
+		must-attack(unit) : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		expel-success(unit, unit) : { interm-fluent, bool, level = 1 };
+
+		expel(unit, unit) : { action-fluent, bool, default = false };
+		control-begin-move : { action-fluent, bool, default = false };
+		control-end-move : { action-fluent, bool, default = false };
+		roll-expulsion-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		// 9.12/9.2: success = defender is a vedette or strength ratio >= 5
+		expel-success(?u, ?d) =
+			( vedette(?d) | ( ( attack-strength(?u) / defense-strength(?d) ) >= 5.0 ) );
+
+		at'(?u, ?h) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) ^ expel-success(?u, ?d) ^ at(?d, ?h) ] ) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^ ( exists_{?d : unit} [ expel(?u, ?d) ^ expel-success(?u, ?d) ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		// real-valued deterministic CPF: plain expression (not KronDelta)
+		mp'(?u) =
+			mp(?u) - ( sum_{?d : unit} [
+				if ( expel(?u, ?d) )
+				then ( sum_{?he : hex} [ if ( at(?d, ?he) ) then move-cost(?he) else 0.0 ] )
+				else 0.0
+			] );
+
+		hidden'(?u) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) | expel(?d, ?u) ] ) )
+			then KronDelta(false)
+			else KronDelta(hidden(?u));
+
+		revealed'(?u) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) | expel(?d, ?u) ] ) )
+			then KronDelta(true)
+			else KronDelta(revealed(?u));
+
+		retreat-pending'(?d) =
+			if ( ( exists_{?u : unit} [ expel(?u, ?d) ^ expel-success(?u, ?d) ] ) )
+			then KronDelta(true)
+			else KronDelta(retreat-pending(?d));
+
+		expelled'(?d) =
+			if ( ( exists_{?u : unit} [ expel(?u, ?d) ^ expel-success(?u, ?d) ] ) )
+			then KronDelta(true)
+			else KronDelta(expelled(?d));
+
+		expelled-count'(?d) =
+			if ( ( exists_{?u : unit} [ expel(?u, ?d) ^ expel-success(?u, ?d) ] ) )
+			then KronDelta(expelled-count(?d) + 1)
+			else KronDelta(expelled-count(?d));
+
+		road-march'(?u) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) ^ ~expel-success(?u, ?d) ] ) |
+			     ( exists_{?d : unit} [ expel(?d, ?u) ^ ~expel-success(?d, ?u) ] ) )
+			then KronDelta(false)
+			else KronDelta(road-march(?u));
+
+		movement-ended'(?u) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) ^ ~expel-success(?u, ?d) ] ) )
+			then KronDelta(true)
+			else KronDelta(movement-ended(?u));
+
+		must-attack'(?u) =
+			if ( ( exists_{?d : unit} [ expel(?u, ?d) ^ ~expel-success(?u, ?d) ] ) )
+			then KronDelta(true)
+			else KronDelta(must-attack(?u));
+
+		phase-move' = if ( control-begin-move ) then KronDelta(true)
+		              else if ( control-end-move ) then KronDelta(false)
+		              else KronDelta(phase-move);
+
+		die-roll' =
+			if ( roll-expulsion-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		forall_{?u : unit, ?d : unit} [
+			expel(?u, ?d) =>
+				phase-move ^ active-unit(?u) ^ ~vedette(?u) ^ ~same-side(?u, ?d) ^
+				( expelled-count(?d) < 2 ) ^
+				( mp(?u) >= ( sum_{?he : hex} [ if ( at(?d, ?he) ) then move-cost(?he) else 0.0 ] ) ) ^
+				( exists_{?h : hex, ?he : hex} [ at(?u, ?h) ^ at(?d, ?he) ^ adjacent(?h, ?he) ] )
+		];
+
+		control-begin-move => ~phase-move;
+		control-end-move => phase-move;
+		roll-expulsion-die => phase-move;
+
+		// 9.21: at most two expulsions per unit
+		forall_{?u : unit} [ ( expelled-count(?u) <= 2 ) ];
+		// 9.2: an expelled unit is retreat-pending; a failed expeller must attack
+		forall_{?u : unit} [ expelled(?u) => retreat-pending(?u) ];
+	};
+
+	reward = ( if ( ( exists_{?u : unit, ?d : unit} [ expel(?u, ?d) ] ) ) then 1 else 0 );
+}
+
+non-fluents expulsion-9-nf {
+	domain = expulsion-9;
+	objects {
+		unit : { red-inf-1, red-inf-2, blue-inf-1, blue-inf-2, blue-ved-1 };
+		hex : { h1, h2, h3, h4, h5 };
+	};
+	non-fluents {
+		same-side(red-inf-1, red-inf-2);
+		same-side(red-inf-2, red-inf-1);
+		same-side(blue-inf-1, blue-inf-2);
+		same-side(blue-inf-2, blue-inf-1);
+		same-side(blue-inf-1, blue-ved-1);
+		same-side(blue-ved-1, blue-inf-1);
+		same-side(blue-inf-2, blue-ved-1);
+		same-side(blue-ved-1, blue-inf-2);
+		same-side(red-inf-1, red-inf-1);
+		same-side(red-inf-2, red-inf-2);
+		same-side(blue-inf-1, blue-inf-1);
+		same-side(blue-inf-2, blue-inf-2);
+		same-side(blue-ved-1, blue-ved-1);
+		active-unit(red-inf-1);
+		active-unit(red-inf-2);
+		vedette(blue-ved-1);
+		attack-strength(red-inf-1) = 6.0;
+		attack-strength(red-inf-2) = 5.0;
+		attack-strength(blue-inf-1) = 2.0;
+		attack-strength(blue-inf-2) = 2.0;
+		attack-strength(blue-ved-1) = 1.0;
+		defense-strength(blue-inf-1) = 1.0;
+		defense-strength(blue-inf-2) = 2.0;
+		defense-strength(blue-ved-1) = 2.0;
+		defense-strength(red-inf-1) = 2.0;
+		defense-strength(red-inf-2) = 2.0;
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h3, h4);
+		adjacent(h4, h3);
+		adjacent(h3, h5);
+		adjacent(h5, h3);
+		move-cost(h1) = 1.0;
+		move-cost(h2) = 1.0;
+		move-cost(h3) = 1.0;
+		move-cost(h4) = 1.0;
+		move-cost(h5) = 1.0;
+	};
+}
+
+instance expulsion-9-pilot {
+	domain = expulsion-9;
+	non-fluents = expulsion-9-nf;
+	init-state {
+		at(red-inf-1, h1);
+		at(blue-inf-1, h2);
+		at(red-inf-2, h3);
+		at(blue-ved-1, h4);
+		at(blue-inf-2, h5);
+		mp(red-inf-1) = 4.0;
+		mp(red-inf-2) = 4.0;
+		hidden(red-inf-1) = true;
+		hidden(red-inf-2) = true;
+		hidden(blue-inf-1) = true;
+		hidden(blue-inf-2) = true;
+		hidden(blue-ved-1) = true;
+		road-march(red-inf-1) = true;
+		road-march(blue-inf-1) = true;
+		phase-move = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

@@ -1,0 +1,120 @@
+domain fortifications-15 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		infantry(unit) : { non-fluent, bool, default = false };
+		artillery(unit) : { non-fluent, bool, default = false };
+		cavalry(unit) : { non-fluent, bool, default = false };
+		vehicle(unit) : { non-fluent, bool, default = false };
+		moved(unit) : { non-fluent, bool, default = false };
+		castle(hex) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		fortification-forbidden : { non-fluent, bool, default = false };
+		fire-fortification-forbidden(hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		fortification(hex) : { state-fluent, bool, default = false };
+		fortification-building(hex) : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		build-success : { interm-fluent, bool, level = 1 };
+
+		build-fortification(hex) : { action-fluent, bool, default = false };
+		build-fortification-roll(hex) : { action-fluent, bool, default = false };
+		control-begin-move : { action-fluent, bool, default = false };
+		control-end-move : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) = KronDelta(at(?u, ?h));
+
+		// 15.33: 1/6 completes, 5/6 building
+		build-success = Bernoulli(1/6);
+
+		fortification'(?h) =
+			if ( build-fortification(?h) ) then KronDelta(true)
+			else if ( build-fortification-roll(?h) ^ build-success ) then KronDelta(true)
+			else KronDelta(fortification(?h));
+
+		fortification-building'(?h) =
+			if ( build-fortification-roll(?h) ^ ~build-success ) then KronDelta(true)
+			else if ( build-fortification-roll(?h) ^ build-success ) then KronDelta(false)
+			else if ( build-fortification(?h) ) then KronDelta(false)
+			else KronDelta(fortification-building(?h));
+
+		phase-move' =
+			if ( control-begin-move ) then KronDelta(true)
+			else if ( control-end-move ) then KronDelta(false)
+			else KronDelta(phase-move);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// r15.3.2.1: at least two unmoved infantry in the hex
+		forall_{?h : hex} [
+			build-fortification(?h) =>
+				phase-move ^ ~fortification(?h) ^ ~fortification-forbidden ^
+				~fire-fortification-forbidden(?h) ^
+				( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ infantry(?u) ^ ~moved(?u) ) then 1 else 0 ] ) >= 2 )
+		];
+		forall_{?h : hex} [
+			build-fortification-roll(?h) =>
+				phase-move ^ ~fortification(?h) ^ ~fortification-building(?h) ^
+				~fortification-forbidden ^ ~fire-fortification-forbidden(?h) ^
+				( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ infantry(?u) ^ ~moved(?u) ) then 1 else 0 ] ) >= 2 )
+		];
+
+		control-begin-move => ~phase-move;
+		control-end-move => phase-move;
+
+		// 15.33: fortification and building are mutually exclusive
+		forall_{?h : hex} [ ~( fortification(?h) ^ fortification-building(?h) ) ];
+	};
+
+	reward = ( if ( ( exists_{?h : hex} [ build-fortification(?h) | build-fortification-roll(?h) ] ) ) then 1 else 0 );
+}
+
+non-fluents fortifications-15-nf {
+	domain = fortifications-15;
+	objects {
+		unit : { red-inf1, red-inf2, red-art, red-cav };
+		hex : { h1, h2 };
+	};
+	non-fluents {
+		infantry(red-inf1);
+		infantry(red-inf2);
+		artillery(red-art);
+		cavalry(red-cav);
+		moved(red-art);
+		castle(h2);
+	};
+}
+
+instance fortifications-15-pilot {
+	domain = fortifications-15;
+	non-fluents = fortifications-15-nf;
+	init-state {
+		at(red-inf1, h1);
+		at(red-inf2, h1);
+		at(red-art, h2);
+		at(red-cav, h2);
+		phase-move = true;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

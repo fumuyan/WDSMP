@@ -1,0 +1,108 @@
+domain morale-21 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		formation : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		formation-of(unit, formation) : { non-fluent, bool, default = false };
+		full-strength-count(unit) : { non-fluent, int, default = 1 };
+		morale-level(formation) : { non-fluent, int, default = 1 };
+		small-formation(formation) : { non-fluent, bool, default = false };
+
+		eliminated(unit) : { state-fluent, bool, default = false };
+		casualty-recorded(unit) : { state-fluent, bool, default = false };
+		out-of-supply(unit) : { state-fluent, bool, default = false };
+		canceled-order(unit) : { state-fluent, bool, default = false };
+		casualty-marker(formation) : { state-fluent, int, default = 0 };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		record-casualty(unit) : { action-fluent, bool, default = false };
+		control-supply-cut(unit) : { action-fluent, bool, default = false };
+		control-order-canceled(unit) : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		eliminated'(?u) = KronDelta(eliminated(?u));
+
+		casualty-recorded'(?u) =
+			if ( record-casualty(?u) ) then KronDelta(true)
+			else KronDelta(casualty-recorded(?u));
+
+		out-of-supply'(?u) =
+			if ( control-supply-cut(?u) ) then KronDelta(true)
+			else KronDelta(out-of-supply(?u));
+
+		canceled-order'(?u) =
+			if ( control-order-canceled(?u) ) then KronDelta(true)
+			else KronDelta(canceled-order(?u));
+
+		// 21.3: add full-strength-count(u) to every formation of u once
+		casualty-marker'(?f) =
+			KronDelta( casualty-marker(?f) + ( sum_{?u : unit} [
+				if ( record-casualty(?u) ^ formation-of(?u, ?f) )
+				then full-strength-count(?u) else 0
+			] ) );
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// 21.3: eliminated combat unit, recorded only once
+		forall_{?u : unit} [
+			record-casualty(?u) => eliminated(?u) ^ ~casualty-recorded(?u)
+		];
+
+		// 21.1/21.2 derived predicates (low-morale-formation / low-morale-unit)
+		// are functions of state + problem data; they are consumed by the 22
+		// reorganization actions (low-morale / general-retreat-bonus data) and
+		// documented in the block header.  Only the recorded data invariant is
+		// enforced here: casualty markers never go negative.
+		forall_{?f : formation} [ ( casualty-marker(?f) >= 0 ) ];
+	};
+
+	reward = ( if ( ( exists_{?u : unit} [ record-casualty(?u) ] ) ) then 1 else 0 )
+	       + ( if ( ( exists_{?u : unit} [ control-supply-cut(?u) | control-order-canceled(?u) ] ) ) then 1 else 0 );
+}
+
+non-fluents morale-21-nf {
+	domain = morale-21;
+	objects {
+		unit : { red-inf1, red-inf2, red-inf3 };
+		formation : { fr1, fr2 };
+	};
+	non-fluents {
+		formation-of(red-inf1, fr1);
+		formation-of(red-inf2, fr1);
+		formation-of(red-inf3, fr2);
+		full-strength-count(red-inf1) = 3;
+		full-strength-count(red-inf2) = 3;
+		full-strength-count(red-inf3) = 2;
+		morale-level(fr1) = 4;
+		morale-level(fr2) = 3;
+		small-formation(fr2);
+	};
+}
+
+instance morale-21-pilot {
+	domain = morale-21;
+	non-fluents = morale-21-nf;
+	init-state {
+		eliminated(red-inf1) = true;
+		out-of-supply(red-inf2) = true;
+		casualty-marker(fr1) = 1;
+		casualty-marker(fr2) = 0;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

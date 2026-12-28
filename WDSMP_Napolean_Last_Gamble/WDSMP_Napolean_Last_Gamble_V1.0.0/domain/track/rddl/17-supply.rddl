@@ -1,0 +1,154 @@
+domain supply-17 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		side : object;
+		path : object;
+		source : object;
+		train : object;
+		formation : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		active(side) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		formation-of(unit, formation) : { non-fluent, bool, default = false };
+		train-formation(train, formation) : { non-fluent, bool, default = false };
+		train-serves(train, unit) : { non-fluent, bool, default = false };
+		train-of(train, side) : { non-fluent, bool, default = false };
+		source-of(source, side) : { non-fluent, bool, default = false };
+		path-from(path, hex) : { non-fluent, bool, default = false };
+		on-path(path, hex) : { non-fluent, bool, default = false };
+		path-length(path) : { non-fluent, int, default = 0 };
+		path-terrain-ok(path) : { non-fluent, bool, default = false };
+		path-to-source(path, source) : { non-fluent, bool, default = false };
+		path-to-train(path, train) : { non-fluent, bool, default = false };
+		enemy-blocked(side, hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		auto-supply(unit) : { state-fluent, bool, default = false };
+		out-of-supply(unit) : { state-fluent, bool, default = false };
+		supply-resolved(side) : { state-fluent, bool, default = false };
+		phase-supply-check : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		resolve-supply(side) : { action-fluent, bool, default = false };
+		expire-auto-supply(side) : { action-fluent, bool, default = false };
+		control-begin-supply-check : { action-fluent, bool, default = false };
+		control-end-supply-check : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) = KronDelta(at(?u, ?h));
+
+		out-of-supply'(?u) =
+			if ( ( exists_{?s : side} [ resolve-supply(?s) ^ side-of(?u, ?s) ^ combat-unit(?u) ] ) )
+			then ( if ( ( exists_{?s : side} [
+			            resolve-supply(?s) ^ side-of(?u, ?s) ^
+			            ( exists_{?p : path} [
+					( path-length(?p) <= 14 ) ^ path-terrain-ok(?p) ^
+					~( exists_{?h2 : hex} [ on-path(?p, ?h2) ^ enemy-blocked(?s, ?h2) ] ) ^
+					( exists_{?h : hex} [ at(?u, ?h) ^ path-from(?p, ?h) ] ) ^
+					( ( exists_{?src : source} [ path-to-source(?p, ?src) ^ source-of(?src, ?s) ] ) |
+					  ( exists_{?tr : train} [
+					      path-to-train(?p, ?tr) ^ train-of(?tr, ?s) ^
+					      ( ( exists_{?f : formation} [ formation-of(?u, ?f) ^ train-formation(?tr, ?f) ] ) |
+					        train-serves(?tr, ?u) )
+					    ] ) )
+				] )
+			          ] ) )
+			       then KronDelta(false)
+			       else KronDelta(true) )
+			else KronDelta(out-of-supply(?u));
+
+		auto-supply'(?u) =
+			if ( ( exists_{?s : side} [ expire-auto-supply(?s) ^ side-of(?u, ?s) ] ) )
+			then KronDelta(false)
+			else KronDelta(auto-supply(?u));
+
+		supply-resolved'(?s) =
+			if ( resolve-supply(?s) ) then KronDelta(true)
+			else if ( expire-auto-supply(?s) ) then KronDelta(false)
+			else KronDelta(supply-resolved(?s));
+
+		phase-supply-check' =
+			if ( control-begin-supply-check ) then KronDelta(true)
+			else if ( control-end-supply-check ) then KronDelta(false)
+			else KronDelta(phase-supply-check);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		forall_{?s : side} [
+			resolve-supply(?s) => phase-supply-check ^ active(?s) ^ ~supply-resolved(?s)
+		];
+		forall_{?s : side} [
+			expire-auto-supply(?s) => supply-resolved(?s)
+		];
+		control-begin-supply-check => ~phase-supply-check;
+		control-end-supply-check => phase-supply-check;
+
+	};
+
+	reward = ( if ( ( exists_{?s : side} [ resolve-supply(?s) | expire-auto-supply(?s) ] ) ) then 1 else 0 );
+}
+
+non-fluents supply-17-nf {
+	domain = supply-17;
+	objects {
+		unit : { red-inf1, red-inf2 };
+		hex : { h1, h2, h3 };
+		side : { red, blue };
+		path : { p1, p2 };
+		source : { src1 };
+		train : { t1 };
+		formation : { f1, f2 };
+	};
+	non-fluents {
+		side-of(red-inf1, red);
+		side-of(red-inf2, red);
+		active(red);
+		combat-unit(red-inf1);
+		combat-unit(red-inf2);
+		source-of(src1, red);
+		path-from(p1, h1);
+		on-path(p1, h1);
+		path-length(p1) = 5;
+		path-terrain-ok(p1);
+		path-to-source(p1, src1);
+		path-from(p2, h2);
+		on-path(p2, h2);
+		path-length(p2) = 2;
+		path-terrain-ok(p2);
+		path-to-source(p2, src1);
+		enemy-blocked(red, h2);
+		formation-of(red-inf1, f1);
+		formation-of(red-inf2, f2);
+	};
+}
+
+instance supply-17-pilot {
+	domain = supply-17;
+	non-fluents = supply-17-nf;
+	init-state {
+		at(red-inf1, h1);
+		at(red-inf2, h2);
+		auto-supply(red-inf2) = true;
+		phase-supply-check = true;
+		supply-resolved(red) = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

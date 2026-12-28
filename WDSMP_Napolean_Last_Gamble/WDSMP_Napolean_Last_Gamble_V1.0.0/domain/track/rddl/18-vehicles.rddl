@@ -1,0 +1,304 @@
+domain vehicles-18 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		edge : object;
+	};
+
+	pvariables {
+		same-side(unit, unit) : { non-fluent, bool, default = false };
+		pontoon(unit) : { non-fluent, bool, default = false };
+		train(unit) : { non-fluent, bool, default = false };
+		vehicle(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		edge(edge, hex, hex) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		enemy-occupied(hex) : { non-fluent, bool, default = false };
+		slope-bottom(hex) : { non-fluent, bool, default = false };
+		road-hex(hex) : { non-fluent, bool, default = false };
+		snowstorm : { non-fluent, bool, default = false };
+		frost : { non-fluent, bool, default = false };
+		snow : { non-fluent, bool, default = false };
+		pontoon-forbidden : { non-fluent, bool, default = false };
+		fire-pontoon-forbidden(hex) : { non-fluent, bool, default = false };
+		road-march(unit) : { non-fluent, bool, default = false };
+		ezoc__vehicles(hex) : { non-fluent, bool, default = false };
+		retreat-blocked(unit, hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		vehicle-side(unit) : { state-fluent, bool, default = false };
+		deployed(unit, edge) : { state-fluent, bool, default = false };
+		blocked(edge) : { state-fluent, bool, default = false };
+		vehicle-resolved(unit) : { state-fluent, bool, default = false };
+		vehicle-captured(unit) : { state-fluent, bool, default = false };
+		vehicle-destroyed(unit) : { state-fluent, bool, default = false };
+		off-map(unit) : { state-fluent, bool, default = false };
+		pontoon-captured(unit) : { state-fluent, bool, default = false };
+		train-captured(unit) : { state-fluent, bool, default = false };
+		waiting(unit) : { state-fluent, bool, default = false };
+		retreat-pending(unit) : { state-fluent, bool, default = false };
+		eliminated(unit) : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		phase-combat : { state-fluent, bool, default = false };
+		phase-command : { state-fluent, bool, default = false };
+
+		fate-captured(unit) : { interm-fluent, bool, level = 1 };
+
+		deploy-pontoon(unit, edge) : { action-fluent, bool, default = false };
+		restore-pontoon(unit, edge, hex) : { action-fluent, bool, default = false };
+		resolve-vehicle-fate(unit) : { action-fluent, bool, default = false };
+		resolve-pontoon-fate(unit) : { action-fluent, bool, default = false };
+		displace-vehicle-retreat(unit, unit, hex) : { action-fluent, bool, default = false };
+		control-enter-move : { action-fluent, bool, default = false };
+		control-enter-combat : { action-fluent, bool, default = false };
+		control-enter-command : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		// 18.14/18.35: fair 1/2 capture vs destruction, shared by both fates
+		fate-captured(?u) = Bernoulli(1/2);
+
+		at'(?u, ?h) =
+			if ( ( exists_{?e : edge} [ restore-pontoon(?u, ?e, ?h) ] ) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^
+			          ( ( exists_{?e : edge, ?h2 : hex} [ deploy-pontoon(?u, ?e) ^ edge(?e, ?h, ?h2) ] ) |
+			            resolve-vehicle-fate(?u) |
+			            ( exists_{?u2 : unit} [ displace-vehicle-retreat(?u2, ?u, ?h) ] ) ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		deployed'(?u, ?e) =
+			if ( deploy-pontoon(?u, ?e) ) then KronDelta(true)
+			else if ( ( exists_{?h : hex} [ restore-pontoon(?u, ?e, ?h) ] ) ) then KronDelta(false)
+			else if ( resolve-pontoon-fate(?u) ^ deployed(?u, ?e) ^
+			          ( ~fate-captured(?u) | ~( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ) )
+			then KronDelta(false)
+			else KronDelta(deployed(?u, ?e));
+
+		blocked'(?e) =
+			if ( ( exists_{?u : unit} [ deploy-pontoon(?u, ?e) ] ) ) then KronDelta(true)
+			else if ( ( exists_{?u : unit, ?h : hex} [ restore-pontoon(?u, ?e, ?h) ] ) ) then KronDelta(false)
+			else if ( ( exists_{?u : unit} [
+			             resolve-pontoon-fate(?u) ^ deployed(?u, ?e) ^
+			             ( ~fate-captured(?u) | ~( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ) ] ) )
+			then KronDelta(false)
+			else KronDelta(blocked(?e));
+
+		vehicle-resolved'(?u) =
+			if ( resolve-vehicle-fate(?u) | resolve-pontoon-fate(?u) ) then KronDelta(true)
+			else KronDelta(vehicle-resolved(?u));
+
+		vehicle-captured'(?u) =
+			if ( ( resolve-vehicle-fate(?u) ^ fate-captured(?u) ) |
+			     ( resolve-pontoon-fate(?u) ^ fate-captured(?u) ^
+			       ( exists_{?e : edge} [ deployed(?u, ?e) ^ ~( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ] ) ) )
+			then KronDelta(true)
+			else KronDelta(vehicle-captured(?u));
+
+		vehicle-destroyed'(?u) =
+			if ( ( resolve-vehicle-fate(?u) ^ ~fate-captured(?u) ) |
+			     ( resolve-pontoon-fate(?u) ^
+			       ( ~fate-captured(?u) |
+			         ( fate-captured(?u) ^
+			           ( exists_{?e : edge} [ deployed(?u, ?e) ^ ( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ] ) ) ) ) )
+			then KronDelta(true)
+			else KronDelta(vehicle-destroyed(?u));
+
+		pontoon-captured'(?u) =
+			if ( ( resolve-vehicle-fate(?u) ^ fate-captured(?u) ^ pontoon(?u) ) |
+			     ( resolve-pontoon-fate(?u) ^ fate-captured(?u) ^ pontoon(?u) ^
+			       ( exists_{?e : edge} [ deployed(?u, ?e) ^ ~( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ] ) ) )
+			then KronDelta(true)
+			else KronDelta(pontoon-captured(?u));
+
+		train-captured'(?u) =
+			if ( resolve-vehicle-fate(?u) ^ fate-captured(?u) ^ train(?u) ) then KronDelta(true)
+			else KronDelta(train-captured(?u));
+
+		off-map'(?u) =
+			if ( resolve-vehicle-fate(?u) ) then KronDelta(true)
+			else if ( resolve-pontoon-fate(?u) ^
+			          ( ~fate-captured(?u) |
+			            ( exists_{?e : edge} [ deployed(?u, ?e) ^ ~( exists_{?f : unit, ?h1 : hex, ?h2 : hex} [
+					edge(?e, ?h1, ?h2) ^ same-side(?u, ?f) ^
+					( at(?f, ?h1) | at(?f, ?h2) )
+				] ) ] ) ) )
+			then KronDelta(true)
+			else if ( ( exists_{?u2 : unit, ?h : hex} [ displace-vehicle-retreat(?u2, ?u, ?h) ] ) )
+			then KronDelta(true)
+			else KronDelta(off-map(?u));
+
+		vehicle-side'(?u) =
+			if ( ( exists_{?e : edge} [ deploy-pontoon(?u, ?e) ] ) ) then KronDelta(false)
+			else if ( ( exists_{?e : edge, ?h : hex} [ restore-pontoon(?u, ?e, ?h) ] ) ) then KronDelta(true)
+			else KronDelta(vehicle-side(?u));
+
+		waiting'(?u) =
+			if ( ( exists_{?v : unit, ?to : hex} [ displace-vehicle-retreat(?u, ?v, ?to) ] ) ) then KronDelta(true)
+			else KronDelta(waiting(?u));
+		eliminated'(?u) =
+			if ( ( exists_{?v : unit, ?to : hex} [ displace-vehicle-retreat(?u, ?v, ?to) ] ) ) then KronDelta(true)
+			else KronDelta(eliminated(?u));
+		retreat-pending'(?u) =
+			if ( ( exists_{?v : unit, ?to : hex} [ displace-vehicle-retreat(?u, ?v, ?to) ] ) ) then KronDelta(false)
+			else KronDelta(retreat-pending(?u));
+
+		phase-move' =
+			if ( control-enter-move ) then KronDelta(true)
+			else if ( control-enter-combat | control-enter-command ) then KronDelta(false)
+			else KronDelta(phase-move);
+		phase-combat' =
+			if ( control-enter-combat ) then KronDelta(true)
+			else if ( control-enter-move | control-enter-command ) then KronDelta(false)
+			else KronDelta(phase-combat);
+		phase-command' =
+			if ( control-enter-command ) then KronDelta(true)
+			else if ( control-enter-move | control-enter-combat ) then KronDelta(false)
+			else KronDelta(phase-command);
+	};
+
+	state-action-constraints {
+		// r18.3.1.1 deploy-pontoon
+		forall_{?p : unit, ?e : edge} [
+			deploy-pontoon(?p, ?e) =>
+				phase-move ^ pontoon(?p) ^ vehicle-side(?p) ^ ~road-march(?p) ^
+				~snowstorm ^ ~frost ^ ~snow ^ ~pontoon-forbidden ^
+				( exists_{?h1 : hex, ?h2 : hex} [
+					at(?p, ?h1) ^ edge(?e, ?h1, ?h2) ^
+					~enemy-occupied(?h1) ^ ~enemy-occupied(?h2) ^
+					( ~slope-bottom(?h1) | road-hex(?h1) ) ^
+					( ~slope-bottom(?h2) | road-hex(?h2) ) ^
+					~fire-pontoon-forbidden(?h1) ^ ~fire-pontoon-forbidden(?h2)
+				] )
+		];
+
+		// r18.3.4.1 restore-pontoon
+		forall_{?p : unit, ?e : edge, ?h : hex} [
+			restore-pontoon(?p, ?e, ?h) =>
+				phase-command ^ deployed(?p, ?e) ^ ~ezoc__vehicles(?h) ^
+				( exists_{?h2 : hex} [ edge(?e, ?h, ?h2) ] )
+		];
+
+		// 18.14/18.35 resolve-vehicle-fate
+		forall_{?v : unit} [
+			resolve-vehicle-fate(?v) =>
+				( phase-move | phase-combat ) ^ vehicle(?v) ^ ~vehicle-resolved(?v) ^
+				( exists_{?hv : hex, ?e : unit, ?he : hex} [
+					at(?v, ?hv) ^ at(?e, ?he) ^ combat-unit(?e) ^
+					adjacent(?hv, ?he) ^ ~same-side(?v, ?e)
+				] )
+		];
+
+		// 18.14 deployed pontoon next to the enemy
+		forall_{?p : unit} [
+			resolve-pontoon-fate(?p) =>
+				( phase-move | phase-combat ) ^ ~vehicle-resolved(?p) ^
+				( exists_{?e : edge, ?h1 : hex, ?h2 : hex, ?en : unit, ?he : hex} [
+					deployed(?p, ?e) ^ edge(?e, ?h1, ?h2) ^
+					combat-unit(?en) ^ at(?en, ?he) ^
+					( adjacent(?h1, ?he) | adjacent(?h2, ?he) ) ^
+					~same-side(?p, ?en)
+				] )
+		];
+
+		// 18.16 displace-vehicle-retreat
+		forall_{?u : unit, ?v : unit, ?to : hex} [
+			displace-vehicle-retreat(?u, ?v, ?to) =>
+				retreat-pending(?u) ^ at(?v, ?to) ^ vehicle(?v) ^ same-side(?u, ?v) ^
+				~retreat-blocked(?u, ?to) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^
+					~( exists_{?h2 : hex} [
+						adjacent(?h, ?h2) ^ ~retreat-blocked(?u, ?h2) ^ ~at(?v, ?h2)
+					] )
+				] )
+		];
+
+		control-enter-move => ~phase-move;
+		control-enter-combat => ~phase-combat;
+		control-enter-command => ~phase-command;
+
+		// 18.35 disposition invariants: captured/destroyed exclusive and off-map
+		forall_{?u : unit} [ ~( vehicle-captured(?u) ^ vehicle-destroyed(?u) ) ];
+		forall_{?u : unit} [ vehicle-captured(?u) => off-map(?u) ^ vehicle-resolved(?u) ];
+		forall_{?u : unit} [ vehicle-destroyed(?u) => off-map(?u) ^ vehicle-resolved(?u) ];
+		forall_{?u : unit} [ pontoon-captured(?u) => vehicle-captured(?u) ];
+	};
+
+	reward = ( if ( ( exists_{?u : unit} [ resolve-vehicle-fate(?u) | resolve-pontoon-fate(?u) ] ) ) then 1 else 0 )
+	       + ( if ( ( exists_{?u : unit, ?e : edge} [ deploy-pontoon(?u, ?e) ] ) ) then 2 else 0 )
+	       + ( if ( ( exists_{?u : unit, ?e : edge, ?h : hex} [ restore-pontoon(?u, ?e, ?h) ] ) ) then 1 else 0 );
+}
+
+non-fluents vehicles-18-nf {
+	domain = vehicles-18;
+	objects {
+		unit : { red-pont, red-train, blue-inf, blue-veh };
+		hex : { h1, h2, h3, h4, h5 };
+		edge : { e1, e2 };
+	};
+	non-fluents {
+		pontoon(red-pont);
+		train(red-train);
+		vehicle(red-pont);
+		vehicle(red-train);
+		vehicle(blue-veh);
+		combat-unit(blue-inf);
+		same-side(red-pont, red-train);
+		same-side(red-train, red-pont);
+		same-side(blue-inf, blue-veh);
+		same-side(blue-veh, blue-inf);
+		same-side(red-pont, red-pont);
+		same-side(red-train, red-train);
+		same-side(blue-inf, blue-inf);
+		same-side(blue-veh, blue-veh);
+		edge(e1, h1, h2);
+		edge(e2, h3, h4);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h3, h4);
+		adjacent(h4, h3);
+		adjacent(h4, h5);
+		adjacent(h5, h4);
+		enemy-occupied(h4);
+		retreat-blocked(blue-inf, h3);
+	};
+}
+
+instance vehicles-18-pilot {
+	domain = vehicles-18;
+	non-fluents = vehicles-18-nf;
+	init-state {
+		at(red-pont, h1);
+		at(red-train, h3);
+		at(blue-inf, h4);
+		at(blue-veh, h5);
+		vehicle-side(red-pont) = true;
+		vehicle-side(red-train) = true;
+		retreat-pending(blue-inf) = true;
+		phase-move = true;
+		phase-combat = false;
+		phase-command = false;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

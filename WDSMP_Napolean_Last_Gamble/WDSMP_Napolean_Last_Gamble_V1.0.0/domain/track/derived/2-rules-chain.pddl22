@@ -1,0 +1,80 @@
+(define (domain napoleon-2-rules-chain-derived)
+  (:requirements :adl :numeric-fluents :derived-predicates)
+  (:types
+      phase - object
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+    d1-weather d1-cards d1-supply d1-recovery d1-reorg d1-command d1-move-cmd d1-move-active d1-los d1-cav-retreat d1-art-reaction d1-attack-declare d1-bombard d1-charge d1-combat d1-second-los d2-supply d2-recovery d2-reorg d2-command d2-move-cmd d2-move-active d2-los d2-cav-retreat d2-art-reaction d2-attack-declare d2-bombard d2-charge d2-combat d2-second-los n1-disengage n1-recovery n1-cards n1-order n1-move n1-end n2-disengage n2-recovery n2-cards n2-order n2-move n2-end - phase
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (phase ?p - phase)
+    (next ?p ?q - phase)
+  )
+  (:functions
+    (phase-index ?p - phase)
+  )
+  ;; 规则：2-rules-chain PDDL derived — 链条内容写在本域里：next 由下面的派生谓词给出（不再是问题文件里的表）
+  (:derived (next ?p ?q - phase)
+      (or
+        (and (= ?p d1-weather) (= ?q d1-cards))
+        (and (= ?p d1-cards) (= ?q d1-supply))
+        (and (= ?p d1-supply) (= ?q d1-recovery))
+        (and (= ?p d1-recovery) (= ?q d1-reorg))
+        (and (= ?p d1-reorg) (= ?q d1-command))
+        (and (= ?p d1-command) (= ?q d1-move-cmd))
+        (and (= ?p d1-move-cmd) (= ?q d1-move-active))
+        (and (= ?p d1-move-active) (= ?q d1-los))
+        (and (= ?p d1-los) (= ?q d1-cav-retreat))
+        (and (= ?p d1-cav-retreat) (= ?q d1-art-reaction))
+        (and (= ?p d1-art-reaction) (= ?q d1-attack-declare))
+        (and (= ?p d1-attack-declare) (= ?q d1-bombard))
+        (and (= ?p d1-bombard) (= ?q d1-charge))
+        (and (= ?p d1-charge) (= ?q d1-combat))
+        (and (= ?p d1-combat) (= ?q d1-second-los))
+        (and (= ?p d1-second-los) (= ?q d2-supply))
+        (and (= ?p d2-supply) (= ?q d2-recovery))
+        (and (= ?p d2-recovery) (= ?q d2-reorg))
+        (and (= ?p d2-reorg) (= ?q d2-command))
+        (and (= ?p d2-command) (= ?q d2-move-cmd))
+        (and (= ?p d2-move-cmd) (= ?q d2-move-active))
+        (and (= ?p d2-move-active) (= ?q d2-los))
+        (and (= ?p d2-los) (= ?q d2-cav-retreat))
+        (and (= ?p d2-cav-retreat) (= ?q d2-art-reaction))
+        (and (= ?p d2-art-reaction) (= ?q d2-attack-declare))
+        (and (= ?p d2-attack-declare) (= ?q d2-bombard))
+        (and (= ?p d2-bombard) (= ?q d2-charge))
+        (and (= ?p d2-charge) (= ?q d2-combat))
+        (and (= ?p d2-combat) (= ?q d2-second-los))
+        (and (= ?p d2-second-los) (= ?q d1-weather))
+        (and (= ?p n1-disengage) (= ?q n1-recovery))
+        (and (= ?p n1-recovery) (= ?q n1-cards))
+        (and (= ?p n1-cards) (= ?q n1-order))
+        (and (= ?p n1-order) (= ?q n1-move))
+        (and (= ?p n1-move) (= ?q n1-end))
+        (and (= ?p n1-end) (= ?q n2-disengage))
+        (and (= ?p n2-disengage) (= ?q n2-recovery))
+        (and (= ?p n2-recovery) (= ?q n2-cards))
+        (and (= ?p n2-cards) (= ?q n2-order))
+        (and (= ?p n2-order) (= ?q n2-move))
+        (and (= ?p n2-move) (= ?q n2-end))
+        (and (= ?p n2-end) (= ?q n1-disengage))
+      ))
+  ;; 规则：2-rules-chain PDDL action — 规则链的推进（控制词汇，不是规则体系里的原子动作）
+  (:action advance-phase
+      :parameters (?p ?q - phase)
+      :precondition (and
+        (phase ?p)
+        (next ?p ?q)
+      )
+      :effect (and
+        (not (phase ?p))
+        (phase ?q)
+      )
+    )
+)

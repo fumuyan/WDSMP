@@ -1,0 +1,262 @@
+domain reinforcements-19 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		formation : object;
+		path : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		reinforcement(unit) : { non-fluent, bool, default = false };
+		light-cavalry(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		parent(unit, unit) : { non-fluent, bool, default = false };
+		formation-of(unit, formation) : { non-fluent, bool, default = false };
+		arrival-turn(unit) : { non-fluent, int, default = 0 };
+		entry-unblocked(unit, hex) : { non-fluent, bool, default = false };
+		entry-available(hex) : { non-fluent, bool, default = false };
+		blocked-entry(hex) : { non-fluent, bool, default = false };
+		nearest-open-entry(hex, hex) : { non-fluent, bool, default = false };
+		hex-cost(hex) : { non-fluent, real, default = 1.0 };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		off-map(unit) : { state-fluent, bool, default = false };
+		delayed(unit) : { state-fluent, bool, default = false };
+		accepted(unit) : { state-fluent, bool, default = false };
+		auto-supply(unit) : { state-fluent, bool, default = false };
+		hidden(unit) : { state-fluent, bool, default = false };
+		in-pool(unit) : { state-fluent, bool, default = false };
+		entry-hex(unit, hex) : { state-fluent, bool, default = false };
+		entry-surcharge(hex) : { state-fluent, real, default = 0.0 };
+		entry-prior-cost(hex) : { state-fluent, real, default = 0.0 };
+		mp(unit) : { state-fluent, real, default = 0.0 };
+		turn : { state-fluent, int, default = 1 };
+		phase-command-move : { state-fluent, bool, default = false };
+		phase-command-move-start : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		begin-reinforcement-phase : { action-fluent, bool, default = false };
+		enter-reinforcement(unit, hex) : { action-fluent, bool, default = false };
+		enter-reinforcement-stack(unit, hex) : { action-fluent, bool, default = false };
+		enter-reinforcement-vedettes(unit, hex) : { action-fluent, bool, default = false };
+		delay-reinforcement-group(formation) : { action-fluent, bool, default = false };
+		reroute-reinforcement(unit, hex) : { action-fluent, bool, default = false };
+		advance-turn : { action-fluent, bool, default = false };
+		control-reopen-command-move : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) =
+			if ( ( exists_{?c : unit} [
+			        enter-reinforcement-vedettes(?c, ?h) ^ parent(?u, ?c) ^ vedette(?u)
+			      ] ) | enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^ ( exists_{?h2 : hex} [ enter-reinforcement(?u, ?h2) | enter-reinforcement-stack(?u, ?h2) ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		off-map'(?u) =
+			if ( ( exists_{?h : hex} [ enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ] ) )
+			then KronDelta(false)
+			else KronDelta(off-map(?u));
+
+		delayed'(?u) =
+			if ( ( exists_{?f : formation} [
+			        delay-reinforcement-group(?f) ^ formation-of(?u, ?f) ^ reinforcement(?u) ^ off-map(?u)
+			      ] ) )
+			then KronDelta(true)
+			else if ( ( exists_{?h : hex} [ enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ] ) )
+			then KronDelta(false)
+			else KronDelta(delayed(?u));
+
+		entry-hex'(?u, ?h) =
+			if ( reroute-reinforcement(?u, ?h) ) then KronDelta(true)
+			else if ( ( exists_{?h0 : hex} [ reroute-reinforcement(?u, ?h0) ] ) ^ entry-hex(?u, ?h) )
+			then KronDelta(false)
+			else KronDelta(entry-hex(?u, ?h));
+
+		accepted'(?u) =
+			if ( ( exists_{?h : hex} [ enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ] ) |
+			     ( exists_{?c : unit, ?h : hex} [ enter-reinforcement-vedettes(?c, ?h) ^ vedette(?u) ^ parent(?u, ?c) ] ) )
+			then KronDelta(true)
+			else KronDelta(accepted(?u));
+
+		auto-supply'(?u) =
+			if ( ( exists_{?h : hex} [ enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ] ) |
+			     ( exists_{?c : unit, ?h : hex} [ enter-reinforcement-vedettes(?c, ?h) ^ vedette(?u) ^ parent(?u, ?c) ] ) )
+			then KronDelta(true)
+			else KronDelta(auto-supply(?u));
+
+		hidden'(?u) =
+			if ( ( exists_{?h : hex} [ enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ] ) |
+			     ( exists_{?c : unit, ?h : hex} [ enter-reinforcement-vedettes(?c, ?h) ^ vedette(?u) ^ parent(?u, ?c) ] ) )
+			then KronDelta(true)
+			else KronDelta(hidden(?u));
+
+		in-pool'(?u) =
+			if ( ( exists_{?c : unit, ?h : hex} [
+			        enter-reinforcement-vedettes(?c, ?h) ^ vedette(?u) ^ parent(?u, ?c) ] ) )
+			then KronDelta(false)
+			else if ( ( exists_{?h : hex} [ enter-reinforcement-vedettes(?u, ?h) ] ) )
+			then KronDelta(true)
+			else KronDelta(in-pool(?u));
+
+		// real-valued deterministic CPFs (plain expressions)
+		mp'(?u) =
+			mp(?u) - (
+				( sum_{?h : hex} [ if ( enter-reinforcement(?u, ?h) ) then ( hex-cost(?h) + entry-surcharge(?h) ) else 0.0 ] ) +
+				( sum_{?h : hex} [ if ( enter-reinforcement-stack(?u, ?h) ) then ( hex-cost(?h) + entry-prior-cost(?h) ) else 0.0 ] ) +
+				( sum_{?h : hex} [ if ( enter-reinforcement-vedettes(?u, ?h) ) then ( hex-cost(?h) + entry-surcharge(?h) ) else 0.0 ] )
+			);
+
+		entry-surcharge'(?h) =
+			if ( begin-reinforcement-phase ) then 0.0
+			else entry-surcharge(?h) + ( sum_{?u : unit} [
+				if ( enter-reinforcement(?u, ?h) | enter-reinforcement-vedettes(?u, ?h) ) then 1.0 else 0.0
+			] );
+
+		entry-prior-cost'(?h) =
+			if ( begin-reinforcement-phase ) then 0.0
+			else entry-prior-cost(?h) + ( sum_{?u : unit} [
+				if ( enter-reinforcement-stack(?u, ?h) ) then hex-cost(?h) else 0.0
+			] );
+
+		turn' = if ( advance-turn ) then KronDelta(turn + 1) else KronDelta(turn);
+
+		phase-command-move' =
+			if ( begin-reinforcement-phase ) then KronDelta(true)
+			else if ( control-reopen-command-move ) then KronDelta(false)
+			else KronDelta(phase-command-move);
+		phase-command-move-start' =
+			if ( control-reopen-command-move ) then KronDelta(true)
+			else if ( begin-reinforcement-phase ) then KronDelta(false)
+			else KronDelta(phase-command-move-start);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		begin-reinforcement-phase => phase-command-move-start;
+
+		// r19.1.1 / 19.22 enter-reinforcement
+		forall_{?u : unit, ?h : hex} [
+			enter-reinforcement(?u, ?h) =>
+				phase-command-move ^ reinforcement(?u) ^ off-map(?u) ^
+				( ( ~delayed(?u) ^ ( turn == arrival-turn(?u) ) ) |
+				  ( delayed(?u) ^ ( turn >= arrival-turn(?u) ) ) ) ^
+				entry-unblocked(?u, ?h) ^ entry-hex(?u, ?h) ^
+				( mp(?u) >= ( hex-cost(?h) + entry-surcharge(?h) ) )
+		];
+
+		// 19.21 enter-reinforcement-stack
+		forall_{?u : unit, ?h : hex} [
+			enter-reinforcement-stack(?u, ?h) =>
+				phase-command-move ^ reinforcement(?u) ^ off-map(?u) ^
+				( ( ~delayed(?u) ^ ( turn == arrival-turn(?u) ) ) |
+				  ( delayed(?u) ^ ( turn >= arrival-turn(?u) ) ) ) ^
+				entry-unblocked(?u, ?h) ^ entry-hex(?u, ?h) ^
+				( mp(?u) >= ( hex-cost(?h) + entry-prior-cost(?h) ) )
+		];
+
+		// 19.1 enter-reinforcement-vedettes
+		forall_{?c : unit, ?h : hex} [
+			enter-reinforcement-vedettes(?c, ?h) =>
+				phase-command-move ^ reinforcement(?c) ^ off-map(?c) ^
+				light-cavalry(?c) ^ ~delayed(?c) ^
+				( ( turn == arrival-turn(?c) ) | ( delayed(?c) ^ ( turn >= arrival-turn(?c) ) ) ) ^
+				entry-unblocked(?c, ?h) ^ entry-hex(?c, ?h) ^
+				( forall_{?v : unit} [ ( vedette(?v) ^ parent(?v, ?c) ) => in-pool(?v) ] ) ^
+				( mp(?c) >= ( hex-cost(?h) + entry-surcharge(?h) ) )
+		];
+
+		// 19.32 delay-reinforcement-group
+		forall_{?f : formation} [
+			delay-reinforcement-group(?f) =>
+				phase-command-move ^
+				( exists_{?u : unit} [ formation-of(?u, ?f) ^ reinforcement(?u) ^ off-map(?u) ] ) ^
+				( forall_{?u : unit} [ ( formation-of(?u, ?f) ^ reinforcement(?u) ) => off-map(?u) ] )
+		];
+
+		// 19.31 reroute-reinforcement
+		forall_{?u : unit, ?h : hex} [
+			reroute-reinforcement(?u, ?h) =>
+				phase-command-move ^ reinforcement(?u) ^ off-map(?u) ^
+				( exists_{?h0 : hex} [ entry-hex(?u, ?h0) ^ blocked-entry(?h0) ^ nearest-open-entry(?h0, ?h) ] ) ^
+				entry-available(?h)
+		];
+
+		control-reopen-command-move => phase-command-move;
+
+		// invariants
+		forall_{?u : unit} [ delayed(?u) => off-map(?u) ^ reinforcement(?u) ];
+		forall_{?h : hex} [ ( entry-surcharge(?h) >= 0.0 ) ];
+		forall_{?h : hex} [ ( entry-prior-cost(?h) >= 0.0 ) ];
+	};
+
+	reward =
+		  ( sum_{?u : unit, ?h : hex} [ if ( enter-reinforcement(?u, ?h) | enter-reinforcement-stack(?u, ?h) ) then 1 else 0 ] )
+		+ ( sum_{?u : unit, ?h : hex} [ if ( enter-reinforcement-vedettes(?u, ?h) ) then 1 else 0 ] );
+}
+
+non-fluents reinforcements-19-nf {
+	domain = reinforcements-19;
+	objects {
+		unit : { red-reinf1, red-reinf2, red-lc, red-ved-lc };
+		hex : { h1, h2, h3 };
+		formation : { fr };
+		path : { p-entry };
+	};
+	non-fluents {
+		reinforcement(red-reinf1);
+		reinforcement(red-reinf2);
+		reinforcement(red-lc);
+		light-cavalry(red-lc);
+		vedette(red-ved-lc);
+		parent(red-ved-lc, red-lc);
+		formation-of(red-reinf1, fr);
+		formation-of(red-reinf2, fr);
+		formation-of(red-lc, fr);
+		arrival-turn(red-reinf1) = 1;
+		arrival-turn(red-reinf2) = 1;
+		arrival-turn(red-lc) = 1;
+		entry-unblocked(red-reinf1, h1);
+		entry-unblocked(red-reinf2, h1);
+		entry-unblocked(red-lc, h1);
+		entry-available(h1);
+		hex-cost(h1) = 1.0;
+		hex-cost(h2) = 1.0;
+		nearest-open-entry(h1, h2);
+	};
+}
+
+instance reinforcements-19-pilot {
+	domain = reinforcements-19;
+	non-fluents = reinforcements-19-nf;
+	init-state {
+		off-map(red-reinf1) = true;
+		off-map(red-reinf2) = true;
+		off-map(red-lc) = true;
+		entry-hex(red-reinf1, h1) = true;
+		entry-hex(red-reinf2, h1) = true;
+		entry-hex(red-lc, h1) = true;
+		in-pool(red-ved-lc) = true;
+		mp(red-reinf1) = 4.0;
+		mp(red-reinf2) = 4.0;
+		mp(red-lc) = 4.0;
+		turn = 1;
+		phase-command-move-start = true;
+		phase-command-move = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 6;
+	discount = 1.0;
+}

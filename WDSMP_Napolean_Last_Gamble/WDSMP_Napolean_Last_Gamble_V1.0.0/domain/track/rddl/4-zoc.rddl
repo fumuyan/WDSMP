@@ -1,0 +1,186 @@
+domain zoc-4 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		same-side(unit, unit) : { non-fluent, bool, default = false };
+		zoc-unit(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		vehicle(unit) : { non-fluent, bool, default = false };
+		leader(unit) : { non-fluent, bool, default = false };
+		active-unit(unit) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		river-edge(hex, hex) : { non-fluent, bool, default = false };
+		frozen-edge(hex, hex) : { non-fluent, bool, default = false };
+		fortified(hex) : { non-fluent, bool, default = false };
+		fortification(hex) : { non-fluent, bool, default = false };
+		castle(hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		attacked(unit) : { state-fluent, bool, default = false };
+		combat-done : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		move-unit(unit, hex) : { action-fluent, bool, default = false };
+		mark-attacked(unit) : { action-fluent, bool, default = false };
+		control-combat-done : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) =
+			if ( move-unit(?u, ?h) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^ ( exists_{?to : hex} [ move-unit(?u, ?to) ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		attacked'(?u) = if ( mark-attacked(?u) ) then KronDelta(true) else KronDelta(attacked(?u));
+		combat-done' = if ( control-combat-done ) then KronDelta(true) else KronDelta(combat-done);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		forall_{?u : unit, ?h : hex} [
+			move-unit(?u, ?h) =>
+				// 4.31 must-stop: a combat unit / vedette already in an EZOC may not move
+				~( ( combat-unit(?u) | zoc-unit(?u) ) ^
+				   ( exists_{?h0 : hex} [ at(?u, ?h0) ^ (
+				exists_{?v : unit, ?h1 : hex} [
+					zoc-unit(?v) ^ ~same-side(?u, ?v) ^ at(?v, ?h1) ^ adjacent(?h1, ?h0) ^
+					~( river-edge(?h1, ?h0) ^ ~frozen-edge(?h1, ?h0) ) ^
+					~fortified(?h0) ^ ~fortification(?h0) ^ ~castle(?h0)
+				]
+			) ] ) ) ^
+				// destination not occupied by an enemy; move is adjacent
+				~( exists_{?v : unit} [ at(?v, ?h) ^ ~same-side(?u, ?v) ] ) ^
+				( exists_{?h0 : hex} [ at(?u, ?h0) ^ adjacent(?h0, ?h) ] ) ^
+				// 4.32 vehicle-blocked
+				~( vehicle(?u) ^ (
+				exists_{?v : unit, ?h1 : hex} [
+					zoc-unit(?v) ^ ~same-side(?u, ?v) ^ at(?v, ?h1) ^ adjacent(?h1, ?h) ^
+					~( river-edge(?h1, ?h) ^ ~frozen-edge(?h1, ?h) ) ^
+					~fortified(?h) ^ ~fortification(?h) ^ ~castle(?h)
+				]
+			) ) ^
+				// 4.32 leader-blocked (unless a friendly combat unit is at the destination)
+				~( leader(?u) ^ (
+				exists_{?v : unit, ?h1 : hex} [
+					zoc-unit(?v) ^ ~same-side(?u, ?v) ^ at(?v, ?h1) ^ adjacent(?h1, ?h) ^
+					~( river-edge(?h1, ?h) ^ ~frozen-edge(?h1, ?h) ) ^
+					~fortified(?h) ^ ~fortification(?h) ^ ~castle(?h)
+				]
+			) ^
+				   ~( exists_{?c : unit} [ combat-unit(?c) ^ same-side(?c, ?u) ^ at(?c, ?h) ] ) ) ^
+				~combat-done
+		];
+
+		// 4.4: attack audit (guard of control-combat-done + always invariant)
+		forall_{?u : unit} [
+			control-combat-done =>
+				( ( combat-unit(?u) ^ ( exists_{?h : hex} [ at(?u, ?h) ^ (
+				exists_{?v : unit, ?h1 : hex} [
+					zoc-unit(?v) ^ ~same-side(?u, ?v) ^ at(?v, ?h1) ^ adjacent(?h1, ?h) ^
+					~( river-edge(?h1, ?h) ^ ~frozen-edge(?h1, ?h) ) ^
+					~fortified(?h) ^ ~fortification(?h) ^ ~castle(?h)
+				]
+			) ] ) )
+				  => attacked(?u) )
+		];
+		combat-done =>
+			( forall_{?u : unit} [
+				( combat-unit(?u) ^ ( exists_{?h : hex} [ at(?u, ?h) ^ (
+				exists_{?v : unit, ?h1 : hex} [
+					zoc-unit(?v) ^ ~same-side(?u, ?v) ^ at(?v, ?h1) ^ adjacent(?h1, ?h) ^
+					~( river-edge(?h1, ?h) ^ ~frozen-edge(?h1, ?h) ) ^
+					~fortified(?h) ^ ~fortification(?h) ^ ~castle(?h)
+				]
+			) ] ) )
+				=> attacked(?u)
+			] );
+
+		control-combat-done => ~combat-done;
+		forall_{?u : unit} [ mark-attacked(?u) => ~combat-done ];
+	};
+
+	reward = ( if ( control-combat-done ) then 1 else 0 ) + ( if ( exists_{?u : unit} [ mark-attacked(?u) ] ) then 1 else 0 );
+}
+
+non-fluents zoc-4-nf {
+	domain = zoc-4;
+	objects {
+		unit : { red-inf, red-ved, red-veh, red-lead, blue-inf, blue-ved };
+		hex : { h1, h2, h3, h4 };
+	};
+	non-fluents {
+		zoc-unit(red-inf);
+		zoc-unit(red-ved);
+		zoc-unit(blue-inf);
+		zoc-unit(blue-ved);
+		combat-unit(red-inf);
+		combat-unit(blue-inf);
+		vehicle(red-veh);
+		leader(red-lead);
+		active-unit(red-inf);
+		active-unit(red-ved);
+		active-unit(red-veh);
+		active-unit(red-lead);
+		same-side(red-inf, red-ved);
+		same-side(red-inf, red-veh);
+		same-side(red-inf, red-lead);
+		same-side(red-ved, red-inf);
+		same-side(red-ved, red-veh);
+		same-side(red-ved, red-lead);
+		same-side(red-veh, red-inf);
+		same-side(red-veh, red-ved);
+		same-side(red-veh, red-lead);
+		same-side(red-lead, red-inf);
+		same-side(red-lead, red-ved);
+		same-side(red-lead, red-veh);
+		same-side(blue-inf, blue-ved);
+		same-side(blue-ved, blue-inf);
+		same-side(red-inf, red-inf);
+		same-side(red-ved, red-ved);
+		same-side(red-veh, red-veh);
+		same-side(red-lead, red-lead);
+		same-side(blue-inf, blue-inf);
+		same-side(blue-ved, blue-ved);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h2, h3);
+		adjacent(h3, h2);
+		adjacent(h3, h4);
+		adjacent(h4, h3);
+		// h2-h3 is an unfrozen river edge: ZOC does not cross it
+		river-edge(h2, h3);
+		river-edge(h3, h2);
+	};
+}
+
+instance zoc-4-pilot {
+	domain = zoc-4;
+	non-fluents = zoc-4-nf;
+	init-state {
+		at(red-inf, h1);
+		at(red-ved, h1);
+		at(blue-inf, h2);
+		at(red-veh, h3);
+		at(blue-ved, h3);
+		at(red-lead, h4);
+		combat-done = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

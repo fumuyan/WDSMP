@@ -1,0 +1,91 @@
+(define (domain napoleon-11-combat-mods-derived)
+  (:requirements :adl :numeric-fluents :derived-predicates)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (artillery ?u - unit)
+    (cavalry ?u - unit)
+    (combined-arms ?u - unit)
+    (committed ?s - side)
+    (guard ?u - unit)
+    (guard-infantry ?u - unit)
+    (formation-of ?u - unit ?f - formation)
+    (guard-morale-exempt ?f - formation)
+    (guard-morale-done ?f - formation)
+    (guard-morale-pending ?f - formation)
+    (infantry ?u - unit)
+    (napoleon ?u - unit)
+    (napoleon-shift ?u - unit)
+    (phase-combat)
+    (side-of ?u - unit ?s - side)
+    (stacked-with ?u - unit ?v - unit)
+  )
+  (:functions
+    (column-shift ?s - side)
+    (strength ?u - unit)
+    (morale ?f - formation)
+  )
+  ;; 规则：11-combat-mods derived — 查表消费。11.3 的“近卫步兵进攻且结果 Ae/Ar/Ex -> 编制士气永久 -4” / 是 12 结果执行时的触发效果，写在接口注释里。
+  (:derived (combined-arms ?u - unit)
+      (and
+        (exists (?i - unit) (and (stacked-with ?u ?i) (infantry ?i)))
+        (exists (?g - unit) (and (stacked-with ?u ?g) (artillery ?g)))
+        (exists (?c - unit) (and (stacked-with ?u ?c) (cavalry ?c)))))
+  ;; 规则：11-combat-mods derived — 11.4：拿破仑与参战部队堆叠
+  (:derived (napoleon-shift ?u - unit)
+      (exists (?n - unit) (and (napoleon ?n) (stacked-with ?u ?n))))
+  ;; 规则：11-combat-mods action — 11.3：押上近卫步兵进攻且结果 Ae/Ar/Ex -> 其编制士气永久 -4
+  (:action guard-morale-penalty
+      :parameters (?f - formation)
+      :precondition (and
+        (phase-combat)
+        (guard-morale-pending ?f)
+        (not (guard-morale-done ?f))
+        (not (guard-morale-exempt ?f))
+      )
+      :effect (and
+        (decrease (morale ?f) 4)
+        (not (guard-morale-pending ?f))
+        (guard-morale-done ?f)
+      )
+    )
+  ;; 规则：11-combat-mods action — ---------- r11.3：押上近卫单位 ---------- / 规则 r11.3.1
+  (:action commit-guard
+      :parameters (?g - unit ?s - side)
+      :precondition (and
+        (phase-combat)
+        (guard ?g)
+        (side-of ?g ?s)
+        (not (committed ?s))         
+      )
+      :effect (and
+        (committed ?s)
+        (increase (column-shift ?s) 1)  
+      )
+    )
+)

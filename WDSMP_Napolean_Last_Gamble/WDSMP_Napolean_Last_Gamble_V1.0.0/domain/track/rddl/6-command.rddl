@@ -1,0 +1,206 @@
+domain command-6 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+	};
+
+	pvariables {
+		leader(unit) : { non-fluent, bool, default = false };
+		officer(unit) : { non-fluent, bool, default = false };
+		is-commander(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		same-org(unit, unit) : { non-fluent, bool, default = false };
+		in-range3(unit, unit) : { non-fluent, bool, default = false };
+		in-range4(unit, unit) : { non-fluent, bool, default = false };
+		av(unit) : { non-fluent, int, default = 2 };
+
+		in-command(unit) : { state-fluent, bool, default = false };
+		out-of-command(unit) : { state-fluent, bool, default = false };
+		checked(unit) : { state-fluent, bool, default = false };
+		passed(unit) : { state-fluent, bool, default = false };
+		failed(unit) : { state-fluent, bool, default = false };
+		reorg-ooc(unit) : { state-fluent, bool, default = false };
+		cp(unit) : { state-fluent, int, default = 0 };
+		phase-command : { state-fluent, bool, default = false };
+		phase-active-move : { state-fluent, bool, default = false };
+
+		roll-success(unit) : { interm-fluent, bool, level = 1 };
+		roll-success-low(unit) : { interm-fluent, bool, level = 1 };
+
+		assign-command-points(unit, unit, unit) : { action-fluent, bool, default = false };
+		officer-check(unit) : { action-fluent, bool, default = false };
+		officer-check-low-morale(unit) : { action-fluent, bool, default = false };
+		unit-check(unit) : { action-fluent, bool, default = false };
+		unit-check-low-morale(unit) : { action-fluent, bool, default = false };
+		begin-command-phase : { action-fluent, bool, default = false };
+		begin-active-move-phase : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		roll-success(?u) = Bernoulli( av(?u) / 6.0 );
+		roll-success-low(?u) = Bernoulli( ( av(?u) - 1 ) / 6.0 );
+
+		in-command'(?u) =
+			if ( begin-command-phase )
+			then KronDelta(false)
+			else if (
+				( exists_{?l : unit, ?o : unit} [ assign-command-points(?l, ?o, ?u) ] ) |
+				( exists_{?l : unit, ?t : unit} [ assign-command-points(?l, ?u, ?t) ] ) |
+				( officer-check(?u) ^ roll-success(?u) ) |
+				( officer-check-low-morale(?u) ^ roll-success-low(?u) ) |
+				( exists_{?o : unit} [ officer-check(?o) ^ roll-success(?o) ^ same-org(?u, ?o) ^ in-range3(?o, ?u) ] ) |
+				( exists_{?o : unit} [ officer-check-low-morale(?o) ^ roll-success-low(?o) ^ same-org(?u, ?o) ^ in-range3(?o, ?u) ] )
+			)
+			then KronDelta(true)
+			else KronDelta(in-command(?u));
+
+		out-of-command'(?u) =
+			if ( begin-command-phase )
+			then KronDelta(false)
+			else if ( ( officer-check(?u) ^ ~roll-success(?u) ) | ( officer-check-low-morale(?u) ^ ~roll-success-low(?u) ) )
+			then KronDelta(true)
+			else if (
+				( exists_{?l : unit, ?o : unit} [ assign-command-points(?l, ?o, ?u) ] ) |
+				( exists_{?l : unit, ?t : unit} [ assign-command-points(?l, ?u, ?t) ] )
+			)
+			then KronDelta(false)
+			else KronDelta(out-of-command(?u));
+
+		checked'(?u) =
+			if ( begin-command-phase )
+			then KronDelta(false)
+			else if ( officer-check(?u) | officer-check-low-morale(?u) )
+			then KronDelta(true)
+			else KronDelta(checked(?u));
+
+		passed'(?u) =
+			if ( begin-command-phase )
+			then KronDelta(false)
+			else if ( ( unit-check(?u) ^ roll-success(?u) ) | ( unit-check-low-morale(?u) ^ roll-success-low(?u) ) )
+			then KronDelta(true)
+			else KronDelta(passed(?u));
+
+		failed'(?u) =
+			if ( begin-command-phase )
+			then KronDelta(false)
+			else if ( ( unit-check(?u) ^ ~roll-success(?u) ) | ( unit-check-low-morale(?u) ^ ~roll-success-low(?u) ) )
+			then KronDelta(true)
+			else KronDelta(failed(?u));
+
+		cp'(?u) =
+			if ( ( exists_{?o : unit, ?t : unit} [ assign-command-points(?u, ?o, ?t) ] ) )
+			then KronDelta(cp(?u) - 1)
+			else KronDelta(cp(?u));
+
+		reorg-ooc'(?u) = KronDelta(reorg-ooc(?u));
+
+		phase-command' =
+			if ( begin-command-phase )
+			then KronDelta(true)
+			else if ( begin-active-move-phase )
+			then KronDelta(false)
+			else KronDelta(phase-command);
+
+		phase-active-move' =
+			if ( begin-active-move-phase )
+			then KronDelta(true)
+			else if ( begin-command-phase )
+			then KronDelta(false)
+			else KronDelta(phase-active-move);
+	};
+
+	state-action-constraints {
+		forall_{?l : unit, ?o : unit, ?u : unit} [
+			assign-command-points(?l, ?o, ?u) =>
+				phase-command ^ leader(?l) ^ officer(?o) ^ is-commander(?l) ^
+				( cp(?l) >= 1 ) ^ in-range4(?l, ?o) ^ in-range4(?l, ?u) ^
+				~in-command(?o) ^ ~reorg-ooc(?o)
+		];
+
+		forall_{?o : unit} [
+			officer-check(?o) =>
+				officer(?o) ^ phase-command ^ ~in-command(?o) ^ ~checked(?o) ^
+				~reorg-ooc(?o) ^ ~low-morale(?o)
+		];
+		forall_{?o : unit} [
+			officer-check-low-morale(?o) =>
+				officer(?o) ^ phase-command ^ ~in-command(?o) ^ ~checked(?o) ^
+				~reorg-ooc(?o) ^ low-morale(?o)
+		];
+
+		forall_{?u : unit} [
+			unit-check(?u) =>
+				phase-active-move ^ out-of-command(?u) ^ ~low-morale(?u) ^
+				~( exists_{?o : unit} [
+					officer(?o) ^ checked(?o) ^ same-org(?u, ?o) ^ in-range3(?o, ?u)
+				] )
+		];
+		forall_{?u : unit} [
+			unit-check-low-morale(?u) =>
+				phase-active-move ^ out-of-command(?u) ^ low-morale(?u) ^
+				~( exists_{?o : unit} [
+					officer(?o) ^ checked(?o) ^ same-org(?u, ?o) ^ in-range3(?o, ?u)
+				] )
+		];
+
+		begin-command-phase => ~phase-command;
+		begin-active-move-phase => phase-command;
+
+		// invariants (6.2/6.3.2)
+		forall_{?u : unit} [ ~( in-command(?u) ^ out-of-command(?u) ) ];
+		forall_{?u : unit} [ passed(?u) => out-of-command(?u) ];
+		forall_{?u : unit} [ failed(?u) => out-of-command(?u) ];
+	};
+
+	reward =
+		  ( if ( ( exists_{?l : unit, ?o : unit, ?u : unit} [ assign-command-points(?l, ?o, ?u) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?o : unit} [ officer-check(?o) | officer-check-low-morale(?o) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?u : unit} [ unit-check(?u) | unit-check-low-morale(?u) ] ) ) then 1 else 0 );
+}
+
+non-fluents command-6-nf {
+	domain = command-6;
+	objects {
+		unit : { red-cmd, red-off, red-off-low, red-infc, red-ooc };
+	};
+	non-fluents {
+		leader(red-cmd);
+		leader(red-off);
+		leader(red-off-low);
+		officer(red-off);
+		officer(red-off-low);
+		is-commander(red-cmd);
+		combat-unit(red-infc);
+		combat-unit(red-ooc);
+		low-morale(red-off-low);
+		same-org(red-off, red-infc);
+		same-org(red-off-low, red-infc);
+		in-range4(red-cmd, red-off);
+		in-range4(red-cmd, red-infc);
+		in-range3(red-off, red-infc);
+		in-range3(red-off-low, red-infc);
+		in-range3(red-off, red-off);
+		in-range3(red-off-low, red-off-low);
+		av(red-cmd) = 4;
+		av(red-off) = 3;
+		av(red-off-low) = 3;
+		av(red-infc) = 2;
+		av(red-ooc) = 2;
+	};
+}
+
+instance command-6-pilot {
+	domain = command-6;
+	non-fluents = command-6-nf;
+	init-state {
+		phase-command = true;
+		phase-active-move = false;
+		cp(red-cmd) = 2;
+		out-of-command(red-ooc) = true;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

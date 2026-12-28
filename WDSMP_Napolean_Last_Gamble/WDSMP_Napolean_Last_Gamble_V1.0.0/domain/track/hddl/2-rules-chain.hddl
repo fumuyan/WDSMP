@@ -1,0 +1,183 @@
+(define (domain napoleon-chain-hddl)
+  (:requirements :typing :hierarchy)
+  (:types
+    side round rule - object
+  )
+  (:constants
+    r-weather r-cards
+    r-supply r-recovery r-reorg
+    r-cmd-clear r-cmd-assign r-cmd-check r-cmd-mark r-cmd-pontoon
+    r-cmove r-amove
+    r-los r-cav-retreat r-arty-reaction r-attack-decl
+    r-artillery r-charge r-combat r-los2
+    r-disengage r-march-order r-march
+    r-marker
+    - rule
+  )
+  (:predicates
+    (day ?r - round)
+    (night ?r - round)
+    (first ?s - side)
+    (second ?s - side)
+    (done ?r - rule)
+  )
+  (:tasks
+    (game-round ?r - round)
+    (player-turn ?s - side ?r - round)
+    (start-phase ?s - side ?r - round)
+    (command-phase ?s - side ?r - round)
+    (command-step ?s - side ?r - round)
+    (movement-phase ?s - side ?r - round)
+    (combat-phase ?s - side ?r - round)
+    (night-turn ?s - side ?r - round)
+    (night-start ?s - side ?r - round)
+    (night-march-order ?s - side ?r - round)
+    (night-march ?s - side ?r - round)
+  )
+
+  ; 执行一条规则（规则体的 b,c / d,e 在各自体系里）
+  (:action apply-rule
+    :parameters (?r - rule)
+    :precondition (and)
+    :effect (done ?r)
+  )
+
+  ; ---------- 回合：先手回合 -> 后手回合 -> 回合标记 ----------
+  (:method m-day-round
+    :parameters (?r - round ?f ?s - side)
+    :task (game-round ?r)
+    :precondition (and (day ?r) (first ?f) (second ?s))
+    :subtasks (and
+      (t1 (player-turn ?f ?r))
+      (t2 (player-turn ?s ?r))
+      (t3 (apply-rule r-marker)))
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+
+  ; ---------- 玩家回合：A 开始 -> B 指挥 -> C 移动 -> D 战斗 ----------
+  (:method m-player-turn
+    :parameters (?s - side ?r - round)
+    :task (player-turn ?s ?r)
+    :subtasks (and
+      (t1 (start-phase ?s ?r))
+      (t2 (command-phase ?s ?r))
+      (t3 (movement-phase ?s ?r))
+      (t4 (combat-phase ?s ?r)))
+    :ordering (and (< t1 t2) (< t2 t3) (< t3 t4))
+  )
+
+  ; ---------- A 开始阶段：A1 天气 -> A2 卡牌 ----------
+  (:method m-start
+    :parameters (?s - side ?r - round)
+    :task (start-phase ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-weather))
+      (t2 (apply-rule r-cards)))
+    :ordering (and (< t1 t2))
+  )
+
+  ; ---------- B 指挥阶段：B1 补给 -> B2 回复 -> B3 重组 -> B4 指挥 ----------
+  (:method m-command
+    :parameters (?s - side ?r - round)
+    :task (command-phase ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-supply))
+      (t2 (apply-rule r-recovery))
+      (t3 (apply-rule r-reorg))
+      (t4 (command-step ?s ?r)))
+    :ordering (and (< t1 t2) (< t2 t3) (< t3 t4))
+  )
+
+  ; ---------- B4 指挥环节：a 清标记 -> b 分配指挥点 -> c 军官检定
+  ;            -> d 放标记 -> e 浮桥还原 ----------
+  (:method m-command-step
+    :parameters (?s - side ?r - round)
+    :task (command-step ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-cmd-clear))
+      (t2 (apply-rule r-cmd-assign))
+      (t3 (apply-rule r-cmd-check))
+      (t4 (apply-rule r-cmd-mark))
+      (t5 (apply-rule r-cmd-pontoon)))
+    :ordering (and (< t1 t2) (< t2 t3) (< t3 t4) (< t4 t5))
+  )
+
+  ; ---------- C 移动阶段：C1 指挥移动 -> C2 主动移动 ----------
+  (:method m-movement
+    :parameters (?s - side ?r - round)
+    :task (movement-phase ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-cmove))
+      (t2 (apply-rule r-amove)))
+    :ordering (and (< t1 t2))
+  )
+
+  ; ---------- D 战斗阶段：D1 视线 -> D2 骑兵撤退 -> D2A 炮兵反应
+  ;            -> D2B 进攻宣告 -> D3 炮击 -> D4 冲锋 -> D5 战斗 -> D6 第二次视线 ----------
+  (:method m-combat
+    :parameters (?s - side ?r - round)
+    :task (combat-phase ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-los))
+      (t2 (apply-rule r-cav-retreat))
+      (t3 (apply-rule r-arty-reaction))
+      (t4 (apply-rule r-attack-decl))
+      (t5 (apply-rule r-artillery))
+      (t6 (apply-rule r-charge))
+      (t7 (apply-rule r-combat))
+      (t8 (apply-rule r-los2)))
+    :ordering (and
+      (< t1 t2) (< t2 t3) (< t3 t4) (< t4 t5)
+      (< t5 t6) (< t6 t7) (< t7 t8))
+  )
+
+  ; ============================================================
+  ; 2.2 夜晚回合：后手先 -> 先手 -> 回合标记；无战斗阶段
+  ; ============================================================
+  (:method m-night-round
+    :parameters (?r - round ?f ?s - side)
+    :task (game-round ?r)
+    :precondition (and (night ?r) (first ?f) (second ?s))
+    :subtasks (and
+      (t1 (night-turn ?s ?r))
+      (t2 (night-turn ?f ?r))
+      (t3 (apply-rule r-marker)))
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+
+  ; 夜晚玩家回合：A 开始 -> B 行军命令 -> C 夜晚行军
+  (:method m-night-turn
+    :parameters (?s - side ?r - round)
+    :task (night-turn ?s ?r)
+    :subtasks (and
+      (t1 (night-start ?s ?r))
+      (t2 (night-march-order ?s ?r))
+      (t3 (night-march ?s ?r)))
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+
+  ; A：脱离接触与视线 -> 回复 -> 卡牌
+  (:method m-night-start
+    :parameters (?s - side ?r - round)
+    :task (night-start ?s ?r)
+    :subtasks (and
+      (t1 (apply-rule r-disengage))
+      (t2 (apply-rule r-recovery))
+      (t3 (apply-rule r-cards)))
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+
+  ; B：行军命令分派
+  (:method m-night-march-order
+    :parameters (?s - side ?r - round)
+    :task (night-march-order ?s ?r)
+    :subtasks (and (t1 (apply-rule r-march-order)))
+  )
+
+  ; C：夜晚行军
+  (:method m-night-march
+    :parameters (?s - side ?r - round)
+    :task (night-march ?s ?r)
+    :subtasks (and (t1 (apply-rule r-march)))
+  )
+)

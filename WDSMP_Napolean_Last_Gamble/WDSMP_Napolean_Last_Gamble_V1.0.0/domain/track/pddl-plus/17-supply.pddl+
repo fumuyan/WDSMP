@@ -1,0 +1,130 @@
+(define (domain napoleon-17-supply-pddl-plus)
+  (:requirements :adl :numeric-fluents :derived-predicates :durative-actions :continuous-effects :duration-inequalities)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (active ?s - side)
+    (at ?u - unit ?h - hex)
+    (auto-supply ?u - unit)
+    (enemy-blocked ?s - side ?h - hex)
+    (formation-of ?u - unit ?f - formation)
+    (in-supply ?u - unit ?s - side)
+    (in-supply-normal ?u - unit ?s - side)
+    (on-path ?p - path ?h - hex)
+    (out-of-supply ?u - unit)
+    (path-clear ?s - side ?p - path)
+    (path-from ?p - path ?h - hex)
+    (path-terrain-ok ?p - path)
+    (path-to-source ?p - path ?s - source)
+    (path-to-train ?p - path ?t - train)
+    (side-of ?u - unit ?s - side)
+    (source-of ?s - source ?side - side)
+    (phase-supply-check)
+    (supply-resolved ?s - side)
+    (train-formation ?t - train ?f - formation)
+    (train-of ?t - train ?side - side)
+    (train-serves ?t - train ?u - unit)
+    (train-supplies ?t - train ?u - unit)
+  )
+  (:functions
+    (path-length ?p - path)
+  )
+  ;; 规则：17-supply derived — path-to-source/path-to-train），本域只做“路径是否被敌人阻断”与“是否在补给”。 / 17.44：敌方控制区不阻断补给，故不写 EZOC 条件。
+  (:derived (enemy-blocked ?s - side ?h - hex)
+      
+      (exists (?u - zoc-unit)
+        (and (at ?u ?h) (not (side-of ?u ?s)))))
+  ;; 规则：17-supply derived — 路径上没有敌方战斗单位/侦骑
+  (:derived (path-clear ?s - side ?p - path)
+      (not (exists (?h - hex)
+             (and (on-path ?p ?h) (enemy-blocked ?s ?h)))))
+  ;; 规则：17-supply derived — 18.21/17.41：某辆辎重车只补给本编制全部单位，以及另一编制的一个堆叠； / “另一个编制的一个堆叠”由问题数据 train-serves 指认，域内不聚合计数。
+  (:derived (train-supplies ?t - train ?u - unit)
+      (or
+        (exists (?f - formation)
+          (and (formation-of ?u ?f) (train-formation ?t ?f)))
+        (train-serves ?t ?u)))
+  ;; 规则：17-supply derived — 17.1 的正常补给判定：不含 auto-supply（17.3），供补给环节使用
+  (:derived (in-supply-normal ?u - unit ?s - side)
+      (exists (?h - hex ?p - path ?src - source ?tr - train)
+        (and
+          (at ?u ?h)
+          (side-of ?u ?s)
+          (path-from ?p ?h)
+          (<= (path-length ?p) 14)   
+          (path-terrain-ok ?p)       
+          (path-clear ?s ?p)         
+          (or
+            (and (path-to-source ?p ?src) (source-of ?src ?s))
+            (and (path-to-train ?p ?tr) (train-of ?tr ?s)
+                 (train-supplies ?tr ?u))))))
+  ;; 规则：17-supply derived — 17.3：自动补给期间，单位在补给判定之外视为有补给
+  (:derived (in-supply ?u - unit ?s - side)
+      (or
+        (auto-supply ?u)
+        (in-supply-normal ?u ?s)))
+  ;; 规则：17-supply action — 当前玩家在补给环节逐单位判定；断补标记一直保持到下一个天气/回复回合。 / phase-supply-check 由控制层在天气/回复回合的补给环节置真。
+  (:action resolve-supply
+      :parameters (?s - side)
+      :precondition (and
+        (phase-supply-check)
+        (active ?s)
+        (not (supply-resolved ?s))
+      )
+      :effect (and
+        (forall (?u - combat-unit)
+          (when (and (side-of ?u ?s) (in-supply-normal ?u ?s))
+            (not (out-of-supply ?u))))
+        (forall (?u - combat-unit)
+          (when (and (side-of ?u ?s) (not (in-supply-normal ?u ?s)))
+            (out-of-supply ?u)))
+        (supply-resolved ?s)
+      )
+    )
+  ;; 规则：17-supply action — 本回合先按 in-supply-normal 结算 out-of-supply，再清除 auto-supply： / 自动补给的单位到下一个天气/回复回合按正常补给线判定（17.3）。
+  (:action expire-auto-supply
+      :parameters (?s - side)
+      :precondition (supply-resolved ?s)
+      :effect (and
+        (forall (?u - unit)
+          (when (and (auto-supply ?u) (side-of ?u ?s))
+            (not (auto-supply ?u))))
+        (not (supply-resolved ?s))
+      )
+    )
+  ;; 规则：17.3 自动补给在本次补给结算后到期：PDDL+ 事件消费 supply-resolved，把当前方 auto-supply 清掉，下个天气/回复回合按正常补给线重判。
+  (:event expire-auto-supply-event
+      :parameters (?s - side)
+      :precondition (supply-resolved ?s)
+      :effect (and
+        (forall (?u - unit)
+          (when (and (auto-supply ?u) (side-of ?u ?s))
+            (not (auto-supply ?u))))
+        (not (supply-resolved ?s)))
+    )
+)

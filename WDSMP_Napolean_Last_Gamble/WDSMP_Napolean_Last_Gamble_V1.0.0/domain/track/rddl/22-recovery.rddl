@@ -1,0 +1,322 @@
+domain recovery-22 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		side : object;
+		formation : object;
+	};
+
+	pvariables {
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		active(side) : { non-fluent, bool, default = false };
+		is-commander(unit) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		general-retreat-bonus(unit) : { non-fluent, bool, default = false };
+		printed-av(unit) : { non-fluent, int, default = 1 };
+		formation-of(unit, formation) : { non-fluent, bool, default = false };
+		full-strength-count(unit) : { non-fluent, int, default = 1 };
+		can-reorganize(unit, unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		ezoc__recovery(hex) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		waiting(unit) : { state-fluent, bool, default = false };
+		recovered(unit) : { state-fluent, bool, default = false };
+		reduced(unit) : { state-fluent, bool, default = false };
+		recovery-tested(unit) : { state-fluent, bool, default = false };
+		reorg-checked(unit) : { state-fluent, bool, default = false };
+		ooc(unit) : { state-fluent, bool, default = false };
+		reorg-ooc(unit) : { state-fluent, bool, default = false };
+		eliminated(unit) : { state-fluent, bool, default = false };
+		casualty-recorded(unit) : { state-fluent, bool, default = false };
+		casualty-marker(formation) : { state-fluent, int, default = 0 };
+		phase-recovery : { state-fluent, bool, default = false };
+		phase-recovery-start : { state-fluent, bool, default = false };
+		phase-reorg : { state-fluent, bool, default = false };
+		phase-reorg-start : { state-fluent, bool, default = false };
+		phase-command-start : { state-fluent, bool, default = false };
+		night : { state-fluent, bool, default = false };
+
+		recover-success(unit) : { interm-fluent, bool, level = 1 };
+		reorg-kill-normal(unit) : { interm-fluent, bool, level = 1 };
+		reorg-kill-bonus(unit) : { interm-fluent, bool, level = 1 };
+
+		begin-recovery-phase : { action-fluent, bool, default = false };
+		begin-reorg-phase : { action-fluent, bool, default = false };
+		recover-unit(unit) : { action-fluent, bool, default = false };
+		night-auto-recovery(side) : { action-fluent, bool, default = false };
+		reorganize(unit, unit, unit) : { action-fluent, bool, default = false };
+		low-morale-reorg-check(unit) : { action-fluent, bool, default = false };
+		low-morale-reorg-check-general-retreat(unit) : { action-fluent, bool, default = false };
+		clear-reorg-ooc : { action-fluent, bool, default = false };
+		vedette-to-waiting(unit) : { action-fluent, bool, default = false };
+		control-begin-recovery : { action-fluent, bool, default = false };
+		control-begin-reorg : { action-fluent, bool, default = false };
+		control-begin-command : { action-fluent, bool, default = false };
+		control-set-night : { action-fluent, bool, default = false };
+		control-clear-night : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		// 22.12: printed AV / 6; 22.23: 2/6 normal, 3/6 with general-retreat bonus
+		recover-success(?u) = Bernoulli( printed-av(?u) / 6.0 );
+		reorg-kill-normal(?u) = Bernoulli( 2/6 );
+		reorg-kill-bonus(?u) = Bernoulli( 3/6 );
+
+		at'(?u, ?h) =
+			if ( ( exists_{?l : unit, ?u2 : unit} [ reorganize(?l, ?u, ?u2) ^ at(?l, ?h) ] ) |
+			     ( exists_{?l : unit, ?u1 : unit} [ reorganize(?l, ?u1, ?u) ^ at(?l, ?h) ] ) )
+			then KronDelta(true)
+			else KronDelta(at(?u, ?h));
+
+		waiting'(?u) =
+			if ( vedette-to-waiting(?u) ) then KronDelta(true)
+			else if ( ( ( exists_{?s : side} [ night-auto-recovery(?s) ^ side-of(?u, ?s) ] ) ^ waiting(?u) ) |
+			          ( recover-unit(?u) ^ recover-success(?u) ) )
+			then KronDelta(false)
+			else KronDelta(waiting(?u));
+
+		recovered'(?u) =
+			if ( ( recover-unit(?u) ^ recover-success(?u) ) ) then KronDelta(true)
+			else if ( ( exists_{?s : side} [ night-auto-recovery(?s) ^ side-of(?u, ?s) ] ) ^ waiting(?u) ) then KronDelta(true)
+			else if ( ( exists_{?l : unit, ?u2 : unit} [ reorganize(?l, ?u, ?u2) ] ) |
+			          ( exists_{?l : unit, ?u1 : unit} [ reorganize(?l, ?u1, ?u) ] ) )
+			then KronDelta(false)
+			else if ( ( low-morale-reorg-check(?u) ^ reorg-kill-normal(?u) ) |
+			          ( low-morale-reorg-check-general-retreat(?u) ^ reorg-kill-bonus(?u) ) )
+			then KronDelta(false)
+			else KronDelta(recovered(?u));
+
+		reduced'(?u) =
+			if ( ( recover-unit(?u) ^ recover-success(?u) ) |
+			     ( ( exists_{?s : side} [ night-auto-recovery(?s) ^ side-of(?u, ?s) ] ) ^ waiting(?u) ) )
+			then KronDelta(true)
+			else KronDelta(reduced(?u));
+
+		recovery-tested'(?u) =
+			if ( begin-recovery-phase ) then KronDelta(false)
+			else if ( recover-unit(?u) | ( exists_{?s : side} [ night-auto-recovery(?s) ^ side-of(?u, ?s) ] ) )
+			then KronDelta(true)
+			else KronDelta(recovery-tested(?u));
+
+		reorg-checked'(?u) =
+			if ( begin-reorg-phase ) then KronDelta(false)
+			else if ( low-morale-reorg-check(?u) | low-morale-reorg-check-general-retreat(?u) )
+			then KronDelta(true)
+			else KronDelta(reorg-checked(?u));
+
+		eliminated'(?u) =
+			if ( ( low-morale-reorg-check(?u) ^ reorg-kill-normal(?u) ) |
+			     ( low-morale-reorg-check-general-retreat(?u) ^ reorg-kill-bonus(?u) ) )
+			then KronDelta(true)
+			else if ( vedette-to-waiting(?u) ) then KronDelta(false)
+			else KronDelta(eliminated(?u));
+
+		ooc'(?u) =
+			if ( clear-reorg-ooc ) then KronDelta(false)
+			else if ( ( exists_{?u1 : unit, ?u2 : unit} [ reorganize(?u, ?u1, ?u2) ^ ~is-commander(?u) ] ) )
+			then KronDelta(true)
+			else KronDelta(ooc(?u));
+
+		reorg-ooc'(?u) =
+			if ( clear-reorg-ooc ) then KronDelta(false)
+			else if ( ( exists_{?u1 : unit, ?u2 : unit} [ reorganize(?u, ?u1, ?u2) ^ ~is-commander(?u) ] ) )
+			then KronDelta(true)
+			else KronDelta(reorg-ooc(?u));
+
+		// 21.3: reorganize removes the returned combat units' full-strength counts
+		casualty-marker'(?f) =
+			KronDelta( casualty-marker(?f) - (
+				( sum_{?l : unit, ?u1 : unit, ?u2 : unit} [
+					if ( reorganize(?l, ?u1, ?u2) ^ formation-of(?u1, ?f) )
+					then full-strength-count(?u1) else 0
+				] ) +
+				( sum_{?l : unit, ?u1 : unit, ?u2 : unit} [
+					if ( reorganize(?l, ?u1, ?u2) ^ formation-of(?u2, ?f) )
+					then full-strength-count(?u2) else 0
+				] )
+			) );
+
+		casualty-recorded'(?u) =
+			if ( ( exists_{?l : unit, ?u2 : unit} [ reorganize(?l, ?u, ?u2) ] ) |
+			     ( exists_{?l : unit, ?u1 : unit} [ reorganize(?l, ?u1, ?u) ] ) )
+			then KronDelta(false)
+			else KronDelta(casualty-recorded(?u));
+
+		phase-recovery' =
+			if ( control-begin-recovery ) then KronDelta(true)
+			else if ( control-begin-reorg | control-begin-command ) then KronDelta(false)
+			else KronDelta(phase-recovery);
+		phase-recovery-start' =
+			if ( control-begin-recovery ) then KronDelta(true)
+			else if ( begin-recovery-phase ) then KronDelta(false)
+			else KronDelta(phase-recovery-start);
+		phase-reorg' =
+			if ( control-begin-reorg ) then KronDelta(true)
+			else if ( control-begin-recovery | control-begin-command ) then KronDelta(false)
+			else KronDelta(phase-reorg);
+		phase-reorg-start' =
+			if ( control-begin-reorg ) then KronDelta(true)
+			else if ( begin-reorg-phase ) then KronDelta(false)
+			else KronDelta(phase-reorg-start);
+		phase-command-start' =
+			if ( control-begin-command ) then KronDelta(true)
+			else if ( control-begin-recovery | control-begin-reorg ) then KronDelta(false)
+			else KronDelta(phase-command-start);
+
+		night' =
+			if ( control-set-night ) then KronDelta(true)
+			else if ( control-clear-night ) then KronDelta(false)
+			else KronDelta(night);
+	};
+
+	state-action-constraints {
+		begin-recovery-phase => phase-recovery ^ phase-recovery-start;
+		begin-reorg-phase => phase-reorg ^ phase-reorg-start;
+
+		// 22.12 recover-unit
+		forall_{?u : unit} [
+			recover-unit(?u) =>
+				phase-recovery ^ waiting(?u) ^ ~night ^ ~phase-recovery-start ^
+				~recovery-tested(?u) ^
+				( exists_{?s : side} [ side-of(?u, ?s) ^ active(?s) ] )
+		];
+
+		// 22.13 night auto recovery
+		forall_{?s : side} [
+			night-auto-recovery(?s) => phase-recovery ^ night ^ phase-recovery-start ^ active(?s)
+		];
+
+		// 22.22/22.24 reorganize (two distinct recovered combat units at the leader hex)
+		forall_{?l : unit, ?u1 : unit, ?u2 : unit} [
+			reorganize(?l, ?u1, ?u2) =>
+				phase-reorg ^
+				( exists_{?h : hex} [ at(?l, ?h) ^ ~ezoc__recovery(?h) ] ) ^
+				recovered(?u1) ^ recovered(?u2) ^
+				can-reorganize(?l, ?u1) ^ can-reorganize(?l, ?u2) ^
+				( ( sum_{?u : unit} [
+					if ( recovered(?u) ^ can-reorganize(?l, ?u) ) then 1 else 0
+				] ) >= 2 )
+		];
+
+		// 22.23 low-morale reorganization checks
+		forall_{?u : unit} [
+			low-morale-reorg-check(?u) =>
+				phase-reorg ^ recovered(?u) ^ low-morale(?u) ^
+				~general-retreat-bonus(?u) ^ ~reorg-checked(?u)
+		];
+		forall_{?u : unit} [
+			low-morale-reorg-check-general-retreat(?u) =>
+				phase-reorg ^ recovered(?u) ^ low-morale(?u) ^
+				general-retreat-bonus(?u) ^ ~reorg-checked(?u)
+		];
+
+		// 22.24 clear OOC at the next command start
+		clear-reorg-ooc => phase-command-start;
+
+		// 22.25 vedette to waiting
+		forall_{?v : unit} [
+			vedette-to-waiting(?v) => vedette(?v) ^ eliminated(?v) ^ ~waiting(?v) ^ ~recovered(?v)
+		];
+
+		control-begin-recovery => ~phase-recovery;
+		control-begin-reorg => ~phase-reorg;
+		control-begin-command => ~phase-command-start;
+		control-set-night => ~night;
+		control-clear-night => night;
+
+		// invariants (22.12/22.22/22.24)
+		forall_{?u : unit} [ waiting(?u) => ~recovered(?u) ^ ~eliminated(?u) ];
+		forall_{?u : unit} [ recovered(?u) => ~waiting(?u) ];
+		forall_{?u : unit} [ reorg-ooc(?u) => ooc(?u) ];
+	};
+
+	reward =
+		  ( if ( ( exists_{?u : unit} [ recover-unit(?u) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?s : side} [ night-auto-recovery(?s) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?l : unit, ?u1 : unit, ?u2 : unit} [ reorganize(?l, ?u1, ?u2) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?u : unit} [ low-morale-reorg-check(?u) | low-morale-reorg-check-general-retreat(?u) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?v : unit} [ vedette-to-waiting(?v) ] ) ) then 1 else 0 );
+}
+
+non-fluents recovery-22-nf {
+	domain = recovery-22;
+	objects {
+		unit : {
+			red-leader, red-inf1, red-inf2, red-inf3, red-inf4, red-low, red-ved1
+		};
+		hex : { h1, h2, h3 };
+		side : { red, blue };
+		formation : { fr1, fr2, fr3 };
+	};
+	non-fluents {
+		side-of(red-leader, red);
+		side-of(red-inf1, red);
+		side-of(red-inf2, red);
+		side-of(red-inf3, red);
+		side-of(red-inf4, red);
+		side-of(red-low, red);
+		side-of(red-ved1, red);
+		active(red);
+		low-morale(red-inf2);
+		low-morale(red-low);
+		general-retreat-bonus(red-inf2) = false;
+		printed-av(red-leader) = 3;
+		printed-av(red-inf1) = 4;
+		printed-av(red-inf2) = 3;
+		printed-av(red-inf3) = 2;
+		printed-av(red-inf4) = 2;
+		printed-av(red-low) = 2;
+		printed-av(red-ved1) = 1;
+		formation-of(red-inf1, fr1);
+		formation-of(red-inf2, fr2);
+		formation-of(red-inf3, fr1);
+		formation-of(red-inf4, fr2);
+		formation-of(red-low, fr3);
+		full-strength-count(red-inf1) = 3;
+		full-strength-count(red-inf2) = 3;
+		full-strength-count(red-inf3) = 2;
+		full-strength-count(red-inf4) = 2;
+		full-strength-count(red-low) = 2;
+		can-reorganize(red-leader, red-inf3);
+		can-reorganize(red-leader, red-inf4);
+		vedette(red-ved1);
+	};
+}
+
+instance recovery-22-pilot {
+	domain = recovery-22;
+	non-fluents = recovery-22-nf;
+	init-state {
+		at(red-leader, h1);
+		at(red-inf1, h1);
+		at(red-inf2, h1);
+		at(red-inf3, h2);
+		at(red-inf4, h3);
+		at(red-low, h2);
+		at(red-ved1, h1);
+		waiting(red-inf1) = true;
+		waiting(red-inf2) = true;
+		recovered(red-inf3) = true;
+		recovered(red-inf4) = true;
+		recovered(red-low) = true;
+		eliminated(red-ved1) = true;
+		reduced(red-inf1) = false;
+		casualty-marker(fr1) = 2;
+		casualty-marker(fr2) = 2;
+		casualty-marker(fr3) = 1;
+		casualty-recorded(red-inf3) = true;
+		casualty-recorded(red-inf4) = true;
+		phase-recovery = true;
+		phase-recovery-start = true;
+		phase-reorg = false;
+		phase-reorg-start = false;
+		phase-command-start = false;
+		night = false;
+	};
+	max-nondef-actions = 1;
+	horizon = 6;
+	discount = 1.0;
+}

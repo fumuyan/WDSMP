@@ -1,0 +1,147 @@
+domain combat-mods-11 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		side : object;
+		formation : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		guard(unit) : { non-fluent, bool, default = false };
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		infantry(unit) : { non-fluent, bool, default = false };
+		artillery(unit) : { non-fluent, bool, default = false };
+		cavalry(unit) : { non-fluent, bool, default = false };
+		napoleon(unit) : { non-fluent, bool, default = false };
+		stacked-with(unit, unit) : { non-fluent, bool, default = false };
+		guard-morale-exempt(formation) : { non-fluent, bool, default = false };
+
+		committed(side) : { state-fluent, bool, default = false };
+		column-shift(side) : { state-fluent, int, default = 0 };
+		guard-morale-pending(formation) : { state-fluent, bool, default = false };
+		guard-morale-done(formation) : { state-fluent, bool, default = false };
+		morale(formation) : { state-fluent, int, default = 0 };
+		phase-combat : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		commit-guard(unit, side) : { action-fluent, bool, default = false };
+		guard-morale-penalty(formation) : { action-fluent, bool, default = false };
+		trigger-guard-morale(formation) : { action-fluent, bool, default = false };
+		control-begin-combat : { action-fluent, bool, default = false };
+		control-end-combat : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		committed'(?s) =
+			if ( ( exists_{?u : unit} [ commit-guard(?u, ?s) ] ) ) then KronDelta(true)
+			else KronDelta(committed(?s));
+
+		column-shift'(?s) =
+			if ( ( exists_{?u : unit} [ commit-guard(?u, ?s) ] ) )
+			then KronDelta(column-shift(?s) + 1)
+			else KronDelta(column-shift(?s));
+
+		guard-morale-pending'(?f) =
+			if ( trigger-guard-morale(?f) )
+			then KronDelta(true)
+			else if ( guard-morale-penalty(?f) )
+			then KronDelta(false)
+			else KronDelta(guard-morale-pending(?f));
+
+		guard-morale-done'(?f) =
+			if ( guard-morale-penalty(?f) )
+			then KronDelta(true)
+			else KronDelta(guard-morale-done(?f));
+
+		morale'(?f) =
+			if ( guard-morale-penalty(?f) )
+			then KronDelta(morale(?f) - 4)
+			else KronDelta(morale(?f));
+
+		phase-combat' =
+			if ( control-begin-combat ) then KronDelta(true)
+			else if ( control-end-combat ) then KronDelta(false)
+			else KronDelta(phase-combat);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		forall_{?g : unit, ?s : side} [
+			commit-guard(?g, ?s) =>
+				phase-combat ^ guard(?g) ^ side-of(?g, ?s) ^ ~committed(?s)
+		];
+
+		forall_{?f : formation} [
+			guard-morale-penalty(?f) =>
+				phase-combat ^ guard-morale-pending(?f) ^
+				~guard-morale-done(?f) ^ ~guard-morale-exempt(?f)
+		];
+
+		forall_{?f : formation} [
+			trigger-guard-morale(?f) => phase-combat ^ ~guard-morale-done(?f)
+		];
+
+		control-begin-combat => ~phase-combat;
+		control-end-combat => phase-combat;
+
+		// invariants: pending vs done are exclusive; a committed side cannot commit again
+		forall_{?f : formation} [ ~( guard-morale-pending(?f) ^ guard-morale-done(?f) ) ];
+		forall_{?f : formation} [ guard-morale-done(?f) => ~guard-morale-pending(?f) ];
+	};
+
+	reward =
+		  ( if ( ( exists_{?g : unit, ?s : side} [ commit-guard(?g, ?s) ] ) ) then 1 else 0 )
+		+ ( if ( ( exists_{?f : formation} [ guard-morale-penalty(?f) ] ) ) then 1 else 0 );
+}
+
+non-fluents combat-mods-11-nf {
+	domain = combat-mods-11;
+	objects {
+		unit : { red-guard, red-inf, red-art, red-cav, napoleon-1, blue-guard };
+		side : { red, blue };
+		formation : { fr1, fr2 };
+	};
+	non-fluents {
+		guard(red-guard);
+		guard(blue-guard);
+		side-of(red-guard, red);
+		side-of(red-inf, red);
+		side-of(red-art, red);
+		side-of(red-cav, red);
+		side-of(napoleon-1, red);
+		side-of(blue-guard, blue);
+		infantry(red-inf);
+		artillery(red-art);
+		cavalry(red-cav);
+		napoleon(napoleon-1);
+		stacked-with(red-guard, red-inf);
+		stacked-with(red-guard, red-art);
+		stacked-with(red-guard, red-cav);
+		stacked-with(red-inf, napoleon-1);
+	};
+}
+
+instance combat-mods-11-pilot {
+	domain = combat-mods-11;
+	non-fluents = combat-mods-11-nf;
+	init-state {
+		phase-combat = false;
+		morale(fr1) = 8;
+		morale(fr2) = 8;
+		guard-morale-pending(fr2) = true;
+		committed(red) = false;
+		committed(blue) = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

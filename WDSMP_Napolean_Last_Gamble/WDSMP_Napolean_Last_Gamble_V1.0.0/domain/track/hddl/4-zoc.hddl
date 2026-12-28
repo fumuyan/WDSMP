@@ -1,0 +1,108 @@
+(define (domain napoleon-zoc-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types
+    hex side - object
+    unit - object
+    combat-unit - unit
+    vedette - unit
+  )
+  (:predicates
+    (at ?u - unit ?h - hex)
+    (adjacent ?h1 ?h2 - hex)
+    (side-of ?u - unit ?s - side)
+    (active ?s - side)
+    (ezoc ?s - side ?h - hex)
+    (must-stop ?u - unit)
+    (must-attack ?u - unit)
+    (can-enter ?u - unit ?h - hex)
+    (attacked ?u - unit)
+    (phase-move)
+    (combat-done)
+    (stopped ?u - unit)
+    (obligation-satisfied ?u - combat-unit)
+    (obligation-violated ?u - combat-unit)
+  )
+  (:tasks
+    (zoc-enter-task ?u - unit ?from ?to - hex)
+    (zoc-stop-task ?u - unit ?h - hex)
+    (zoc-attack-task ?u - unit ?h - hex)
+    (zoc-obligation-task ?u - combat-unit)
+    (zoc-phase ?u - combat-unit ?h - hex)
+  )
+  (:action enter-zoc-hex
+    :parameters (?u - unit ?from ?to - hex)
+    :precondition (and
+      (phase-move)
+      (at ?u ?from)
+      (adjacent ?from ?to)
+      (can-enter ?u ?to)
+    )
+    :effect (and (not (at ?u ?from)) (at ?u ?to))
+  )
+  (:action stop-in-ezoc
+    :parameters (?u - unit ?h - hex)
+    :precondition (and (must-stop ?u) (at ?u ?h))
+    :effect (stopped ?u)
+  )
+  (:action record-attack
+    :parameters (?u - unit ?h - hex ?s - side)
+    :precondition (and
+      (must-attack ?u)
+      (at ?u ?h)
+      (side-of ?u ?s)
+      (active ?s)
+    )
+    :effect (attacked ?u)
+  )
+  (:action satisfy-obligation
+    :parameters (?u - combat-unit)
+    :precondition (and (combat-done) (must-attack ?u) (attacked ?u))
+    :effect (obligation-satisfied ?u)
+  )
+  (:action violate-obligation
+    :parameters (?u - combat-unit)
+    :precondition (and (combat-done) (must-attack ?u) (not (attacked ?u)))
+    :effect (obligation-violated ?u)
+  )
+  (:method m-zoc-enter
+    :parameters (?u - unit ?from ?to - hex)
+    :task (zoc-enter-task ?u ?from ?to)
+    :precondition (and (phase-move) (at ?u ?from) (adjacent ?from ?to) (can-enter ?u ?to))
+    :ordered-subtasks (and (t1 (enter-zoc-hex ?u ?from ?to)))
+  )
+  (:method m-zoc-stop
+    :parameters (?u - unit ?h - hex)
+    :task (zoc-stop-task ?u ?h)
+    :precondition (and (must-stop ?u) (at ?u ?h))
+    :ordered-subtasks (and (t1 (stop-in-ezoc ?u ?h)))
+  )
+  (:method m-zoc-attack-record
+    :parameters (?u - unit ?h - hex ?s - side)
+    :task (zoc-attack-task ?u ?h)
+    :precondition (and (must-attack ?u) (at ?u ?h) (side-of ?u ?s) (active ?s))
+    :ordered-subtasks (and (t1 (record-attack ?u ?h ?s)))
+  )
+  (:method m-zoc-obligation-ok
+    :parameters (?u - combat-unit)
+    :task (zoc-obligation-task ?u)
+    :precondition (and (combat-done) (must-attack ?u) (attacked ?u))
+    :ordered-subtasks (and (t1 (satisfy-obligation ?u)))
+  )
+  (:method m-zoc-obligation-bad
+    :parameters (?u - combat-unit)
+    :task (zoc-obligation-task ?u)
+    :precondition (and (combat-done) (must-attack ?u) (not (attacked ?u)))
+    :ordered-subtasks (and (t1 (violate-obligation ?u)))
+  )
+  (:method m-zoc-phase
+    :parameters (?u - combat-unit ?h - hex ?s - side)
+    :task (zoc-phase ?u ?h)
+    :precondition (and (phase-move) (at ?u ?h) (side-of ?u ?s) (active ?s))
+    :subtasks (and
+      (t1 (zoc-stop-task ?u ?h))
+      (t2 (zoc-attack-task ?u ?h))
+      (t3 (zoc-obligation-task ?u))
+    )
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+)

@@ -1,0 +1,280 @@
+domain combat-result-12 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		formation : object;
+		side : object;
+		column : { @c1, @c2, @c3, @c4, @c5 };
+		roll : { @r1, @r2, @r3, @r4, @r5, @r6 };
+		result : { @Ae, @Ar, @Ar2, @Ar3, @Dr, @Dr2, @Dr3, @Dr4, @De, @Ex, @Sk, @R1, @S, @R2, @Pr, @Pr1, @Pr2, @OR };
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		crt(column, roll, result) : { non-fluent, bool, default = false };
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		enemy(side, side) : { non-fluent, bool, default = false };
+		zoc-unit(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		artillery(unit) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		can-advance(unit) : { non-fluent, bool, default = false };
+		guard-infantry(unit) : { non-fluent, bool, default = false };
+		formation-of(unit, formation) : { non-fluent, bool, default = false };
+		guard-morale-exempt(formation) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		enemy-occupied(hex) : { non-fluent, bool, default = false };
+		blocked-edge(hex, hex) : { non-fluent, bool, default = false };
+		river-edge(hex, hex) : { non-fluent, bool, default = false };
+		frozen-edge(hex, hex) : { non-fluent, bool, default = false };
+		fortified(hex) : { non-fluent, bool, default = false };
+		castle(hex) : { non-fluent, bool, default = false };
+		surrounded(unit) : { non-fluent, bool, default = false };
+		blocked-by-units(unit) : { non-fluent, bool, default = false };
+		reduced(unit) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		engaged(unit, unit) : { state-fluent, bool, default = false };
+		resolved(unit, unit) : { state-fluent, bool, default = false };
+		applied(unit, unit) : { state-fluent, bool, default = false };
+		eliminated(unit) : { state-fluent, bool, default = false };
+		retreat-pending(unit) : { state-fluent, bool, default = false };
+		retreat-distance(unit) : { state-fluent, int, default = 0 };
+		advance-pending(unit) : { state-fluent, bool, default = false };
+		waiting(unit) : { state-fluent, bool, default = false };
+		melee-pending(unit, unit) : { state-fluent, bool, default = false };
+		melee-done(unit, unit) : { state-fluent, bool, default = false };
+		guard-morale-pending(formation) : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		retreat-survives(unit) : { interm-fluent, bool, level = 1 };
+
+		apply-result(unit, unit, result) : { action-fluent, bool, default = false };
+		resolve-melee(unit, unit) : { action-fluent, bool, default = false };
+		retreat(unit, hex) : { action-fluent, bool, default = false };
+		retreat-no-path(unit) : { action-fluent, bool, default = false };
+		advance(unit, hex) : { action-fluent, bool, default = false };
+		control-mark-advance(unit) : { action-fluent, bool, default = false };
+		control-roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		// 12.34: when blocked by units, 1/2 wait vs 1/2 eliminated
+		retreat-survives(?u) = Bernoulli(1/2);
+
+		at'(?u, ?h) =
+			if ( retreat(?u, ?h) | advance(?u, ?h) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^ ( exists_{?to : hex} [ retreat(?u, ?to) | advance(?u, ?to) ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		applied'(?a, ?d) =
+			if ( ( exists_{?res : result} [ apply-result(?a, ?d, ?res) ] ) ) then KronDelta(true)
+			else KronDelta(applied(?a, ?d));
+
+		engaged'(?a, ?d) =
+			if ( ( exists_{?res : result} [
+			        apply-result(?a, ?d, ?res) ^
+			        ( ( ?res == @Ae ) | ( ?res == @De ) | ( ?res == @Ex ) )
+			      ] ) )
+			then KronDelta(false)
+			else KronDelta(engaged(?a, ?d));
+
+		// results do not clear resolved (a later apply-result is guarded by applied)
+		resolved'(?a, ?d) = KronDelta(resolved(?a, ?d));
+
+		eliminated'(?u) =
+			if (
+				( exists_{?d : unit, ?res : result} [
+					apply-result(?u, ?d, ?res) ^ ( ( ?res == @Ae ) | ( ?res == @Ex ) )
+				] ) |
+				( exists_{?a : unit, ?res : result} [
+					apply-result(?a, ?u, ?res) ^ ( ( ?res == @De ) | ( ?res == @Ex ) )
+				] ) |
+				( retreat-no-path(?u) ^
+				  ( reduced(?u) | ( blocked-by-units(?u) ^ ~retreat-survives(?u) ) ) )
+			)
+			then KronDelta(true)
+			else KronDelta(eliminated(?u));
+
+		retreat-pending'(?u) =
+			if (
+				( exists_{?d : unit, ?res : result} [
+					apply-result(?u, ?d, ?res) ^ ( ( ?res == @Ar ) | ( ?res == @Ar2 ) | ( ?res == @Ar3 ) )
+				] ) |
+				( exists_{?a : unit, ?res : result} [
+					apply-result(?a, ?u, ?res) ^ ( ( ?res == @Dr ) | ( ?res == @Dr2 ) | ( ?res == @Dr3 ) | ( ?res == @Dr4 ) )
+				] )
+			)
+			then KronDelta(true)
+			else if ( ( ( exists_{?to : hex} [ retreat(?u, ?to) ] ) ^ ( retreat-distance(?u) == 1 ) ) | retreat-no-path(?u) )
+			then KronDelta(false)
+			else KronDelta(retreat-pending(?u));
+
+		retreat-distance'(?u) =
+			if ( ( exists_{?d : unit} [ apply-result(?u, ?d, @Ar) ] ) ) then KronDelta(1)
+			else if ( ( exists_{?d : unit} [ apply-result(?u, ?d, @Ar2) ] ) ) then KronDelta(2)
+			else if ( ( exists_{?d : unit} [ apply-result(?u, ?d, @Ar3) ] ) ) then KronDelta(3)
+			else if ( ( exists_{?a : unit} [ apply-result(?a, ?u, @Dr) ] ) ) then KronDelta(1)
+			else if ( ( exists_{?a : unit} [ apply-result(?a, ?u, @Dr2) ] ) ) then KronDelta(2)
+			else if ( ( exists_{?a : unit} [ apply-result(?a, ?u, @Dr3) ] ) ) then KronDelta(3)
+			else if ( ( exists_{?a : unit} [ apply-result(?a, ?u, @Dr4) ] ) ) then KronDelta(4)
+			else if ( ( exists_{?to : hex} [ retreat(?u, ?to) ] ) ) then KronDelta(retreat-distance(?u) - 1)
+			else KronDelta(retreat-distance(?u));
+
+		advance-pending'(?u) =
+			if ( ( exists_{?to : hex} [ advance(?u, ?to) ] ) ) then KronDelta(false)
+			else if ( control-mark-advance(?u) ) then KronDelta(true)
+			else KronDelta(advance-pending(?u));
+
+		waiting'(?u) =
+			if ( retreat-no-path(?u) ^ ~reduced(?u) ^ ( ~blocked-by-units(?u) | retreat-survives(?u) ) )
+			then KronDelta(true)
+			else KronDelta(waiting(?u));
+
+		melee-pending'(?a, ?d) =
+			if ( apply-result(?a, ?d, @Sk) ) then KronDelta(true)
+			else if ( resolve-melee(?a, ?d) ) then KronDelta(false)
+			else KronDelta(melee-pending(?a, ?d));
+
+		melee-done'(?a, ?d) =
+			if ( resolve-melee(?a, ?d) ) then KronDelta(true)
+			else KronDelta(melee-done(?a, ?d));
+
+		// 11.3: guard-infantry attacker + Ae/Ar/Ex -> formation morale penalty pending
+		guard-morale-pending'(?f) =
+			if ( ( exists_{?a : unit, ?d : unit, ?res : result} [
+			        apply-result(?a, ?d, ?res) ^ formation-of(?a, ?f) ^
+			        guard-infantry(?a) ^
+			        ( ( ?res == @Ae ) | ( ?res == @Ar ) | ( ?res == @Ex ) ) ^
+			        ~guard-morale-exempt(?f)
+			      ] ) )
+			then KronDelta(true)
+			else KronDelta(guard-morale-pending(?f));
+
+		die-roll' =
+			if ( control-roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// r12.1.1 apply-result
+		forall_{?a : unit, ?d : unit, ?res : result} [
+			apply-result(?a, ?d, ?res) =>
+				engaged(?a, ?d) ^ resolved(?a, ?d) ^ ~applied(?a, ?d) ^
+				( exists_{?c : column, ?r : roll} [ crt(?c, ?r, ?res) ] )
+		];
+
+		// 12.2 resolve-melee (melee 36-cell table is data; NOTICE §5.1)
+		forall_{?a : unit, ?d : unit} [
+			resolve-melee(?a, ?d) => melee-pending(?a, ?d) ^ ~melee-done(?a, ?d)
+		];
+
+		// 12.3.1.1 retreat: adjacent, not retreat-blocked, pending, distance > 0
+		forall_{?u : unit, ?to : hex} [
+			retreat(?u, ?to) =>
+				retreat-pending(?u) ^
+				( exists_{?h : hex} [
+					at(?u, ?h) ^ adjacent(?h, ?to) ^
+					~enemy-occupied(?to) ^
+					~blocked-edge(?h, ?to) ^
+					~( exists_{?s : side} [
+						side-of(?u, ?s) ^
+						( exists_{?v : unit, ?s2 : side, ?h1 : hex} [
+							enemy(?s, ?s2) ^ side-of(?v, ?s2) ^ zoc-unit(?v) ^ ~vedette(?v) ^
+							at(?v, ?h1) ^ adjacent(?h1, ?to) ^
+							~( river-edge(?h1, ?to) ^ ~frozen-edge(?h1, ?to) ) ^
+							~fortified(?to) ^ ~castle(?to)
+						] )
+					] )
+				] )
+		];
+
+		// 12.34 retreat-no-path: surrounded units lose retreat-pending
+		forall_{?u : unit} [
+			retreat-no-path(?u) =>
+				retreat-pending(?u) ^ ( exists_{?h : hex} [ at(?u, ?h) ] ) ^ surrounded(?u)
+		];
+
+		// 12.4.1 advance: adjacent empty hex, not low-morale, not artillery, can-advance
+		forall_{?a : unit, ?to : hex} [
+			advance(?a, ?to) =>
+				advance-pending(?a) ^ can-advance(?a) ^ ~low-morale(?a) ^ ~artillery(?a) ^
+				( exists_{?h : hex} [ at(?a, ?h) ^ adjacent(?h, ?to) ] ) ^
+				~( exists_{?u : unit} [ at(?u, ?to) ] )
+		];
+
+		forall_{?u : unit} [ control-mark-advance(?u) => ~advance-pending(?u) ];
+	};
+
+	reward =
+		  ( sum_{?a : unit, ?d : unit, ?res : result} [ if ( apply-result(?a, ?d, ?res) ) then 1 else 0 ] )
+		+ ( sum_{?a : unit, ?d : unit} [ if ( resolve-melee(?a, ?d) ) then 1 else 0 ] )
+		+ ( sum_{?u : unit, ?to : hex} [ if ( retreat(?u, ?to) ) then 1 else 0 ] )
+		+ ( sum_{?a : unit, ?to : hex} [ if ( advance(?a, ?to) ) then 1 else 0 ] );
+}
+
+non-fluents combat-result-12-nf {
+	domain = combat-result-12;
+	objects {
+		unit : { red-inf, blue-inf, red-inf-trap, red-art };
+		hex : { h1, h2, h3, h4 };
+		formation : { fr1 };
+		side : { red, blue };
+	};
+	non-fluents {
+		// CRT entries used by the pilot (column c1, D6 roll r1..r6)
+		crt(@c1, @r1, @Ar);
+		crt(@c1, @r2, @Dr);
+		crt(@c1, @r3, @Ae);
+		crt(@c1, @r4, @De);
+		crt(@c1, @r5, @Sk);
+		crt(@c1, @r6, @Ex);
+		side-of(red-inf, red);
+		side-of(red-inf-trap, red);
+		side-of(red-art, red);
+		side-of(blue-inf, blue);
+		enemy(red, blue);
+		enemy(blue, red);
+		zoc-unit(red-inf);
+		zoc-unit(blue-inf);
+		zoc-unit(red-art);
+		artillery(red-art);
+		can-advance(red-inf);
+		guard-infantry(red-inf);
+		formation-of(red-inf, fr1);
+		formation-of(red-art, fr1);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h1, h3);
+		adjacent(h3, h1);
+		enemy-occupied(h2);
+		surrounded(red-inf-trap);
+		blocked-by-units(red-inf-trap);
+		reduced(red-inf-trap) = false;
+	};
+}
+
+instance combat-result-12-pilot {
+	domain = combat-result-12;
+	non-fluents = combat-result-12-nf;
+	init-state {
+		at(red-inf, h1);
+		at(blue-inf, h2);
+		at(red-inf-trap, h4);
+		engaged(red-inf, blue-inf) = true;
+		resolved(red-inf, blue-inf) = true;
+		retreat-pending(red-inf-trap) = true;
+		retreat-distance(red-inf-trap) = 2;
+		advance-pending(red-inf) = true;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

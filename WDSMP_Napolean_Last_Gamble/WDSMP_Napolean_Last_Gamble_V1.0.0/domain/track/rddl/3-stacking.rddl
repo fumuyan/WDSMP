@@ -1,0 +1,146 @@
+domain stacking-3 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		same-division(unit, unit) : { non-fluent, bool, default = false };
+		has-officer(hex) : { non-fluent, bool, default = false };
+		pontoon(unit) : { non-fluent, bool, default = false };
+		train(unit) : { non-fluent, bool, default = false };
+		combat-unit(unit) : { non-fluent, bool, default = false };
+		infantry(unit) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		phase-end : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		control-end-phase : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) = KronDelta(at(?u, ?h));
+		phase-end' = if ( control-end-phase ) then KronDelta(true) else KronDelta(phase-end);
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// only checked at phase end (3.1)
+		phase-end =>
+			( forall_{?h : hex} [
+				// 3.3: vehicle (pontoon/train) cannot stack with any unit
+				( ( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ ( pontoon(?u) | train(?u) ) ) then 1 else 0 ] ) >= 1 )
+				  => ( ( sum_{?u : unit} [ if ( at(?u, ?h) ) then 1 else 0 ] ) <= 1 ) ) ^
+				// 3.21: total stack limit
+				( ( ( sum_{?u : unit} [ if ( at(?u, ?h) ) then 1 else 0 ] ) <= 2 ) |
+				  ( ( forall_{?u1 : unit, ?u2 : unit} [
+				        ( at(?u1, ?h) ^ at(?u2, ?h) ^ combat-unit(?u1) ^ combat-unit(?u2) ) => same-division(?u1, ?u2)
+				      ] ) ^ ( ( sum_{?u : unit} [ if ( at(?u, ?h) ) then 1 else 0 ] ) <= 3 ) ) |
+				  ( has-officer(?h) ^ ( ( sum_{?u : unit} [ if ( at(?u, ?h) ) then 1 else 0 ] ) <= 5 ) ) ) ^
+				// 3.22: infantry sub-limit with an officer
+				( ~has-officer(?h) |
+				  ( ( forall_{?u1 : unit, ?u2 : unit} [
+				        ( at(?u1, ?h) ^ at(?u2, ?h) ^ combat-unit(?u1) ^ combat-unit(?u2) ) => same-division(?u1, ?u2)
+				      ] ) ^ ( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ infantry(?u) ) then 1 else 0 ] ) <= 3 ) ) |
+				  ( ~( forall_{?u1 : unit, ?u2 : unit} [
+				        ( at(?u1, ?h) ^ at(?u2, ?h) ^ combat-unit(?u1) ^ combat-unit(?u2) ) => same-division(?u1, ?u2)
+				      ] ) ^ ( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ infantry(?u) ) then 1 else 0 ] ) <= 2 ) ) ) ^
+				// 3.24: at most 3 vedettes in a hex
+				( ( sum_{?u : unit} [ if ( at(?u, ?h) ^ vedette(?u) ) then 1 else 0 ] ) <= 3 )
+			] );
+
+		control-end-phase => ~phase-end;
+	};
+
+	reward = ( if ( control-end-phase ) then 1 else 0 );
+}
+
+non-fluents stacking-3-nf {
+	domain = stacking-3;
+	objects {
+		unit : {
+			red-inf1, red-inf2, red-inf3, red-cav, red-art, red-off, red-ved,
+			blue-inf1, blue-inf2
+		};
+		hex : { h1, h2, h3 };
+	};
+	non-fluents {
+		has-officer(h1);
+		pontoon(red-off);
+		combat-unit(red-inf1);
+		combat-unit(red-inf2);
+		combat-unit(red-inf3);
+		combat-unit(red-cav);
+		combat-unit(red-art);
+		combat-unit(blue-inf1);
+		combat-unit(blue-inf2);
+		infantry(red-inf1);
+		infantry(red-inf2);
+		infantry(red-inf3);
+		infantry(blue-inf1);
+		infantry(blue-inf2);
+		vedette(red-ved);
+		// same division: all red units, and blue infantry
+		same-division(red-inf1, red-inf1);
+		same-division(red-inf1, red-inf2);
+		same-division(red-inf1, red-inf3);
+		same-division(red-inf1, red-cav);
+		same-division(red-inf1, red-art);
+		same-division(red-inf2, red-inf1);
+		same-division(red-inf2, red-inf2);
+		same-division(red-inf2, red-inf3);
+		same-division(red-inf2, red-cav);
+		same-division(red-inf2, red-art);
+		same-division(red-inf3, red-inf1);
+		same-division(red-inf3, red-inf2);
+		same-division(red-inf3, red-inf3);
+		same-division(red-inf3, red-cav);
+		same-division(red-inf3, red-art);
+		same-division(red-cav, red-inf1);
+		same-division(red-cav, red-inf2);
+		same-division(red-cav, red-inf3);
+		same-division(red-cav, red-cav);
+		same-division(red-cav, red-art);
+		same-division(red-art, red-inf1);
+		same-division(red-art, red-inf2);
+		same-division(red-art, red-inf3);
+		same-division(red-art, red-cav);
+		same-division(red-art, red-art);
+		same-division(blue-inf1, blue-inf1);
+		same-division(blue-inf1, blue-inf2);
+		same-division(blue-inf2, blue-inf1);
+		same-division(blue-inf2, blue-inf2);
+	};
+}
+
+instance stacking-3-pilot {
+	domain = stacking-3;
+	non-fluents = stacking-3-nf;
+	init-state {
+		// h1: 3 same-division units with an officer -> legal (cap 3)
+		at(red-inf1, h1);
+		at(red-inf2, h1);
+		at(red-cav, h1);
+		// h2: 2 units without an officer -> legal (cap 2)
+		at(red-inf3, h2);
+		at(blue-inf1, h2);
+		at(red-ved, h1);
+		// h3: a pontoon alone -> legal
+		at(red-off, h3);
+		phase-end = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

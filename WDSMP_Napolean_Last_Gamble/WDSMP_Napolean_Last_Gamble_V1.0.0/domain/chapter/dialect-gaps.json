@@ -1,0 +1,416 @@
+[
+  {
+    "file": "10-combat.rules.md",
+    "blocks": 14,
+    "unresolved": 4,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "11-combat-mods.rules.md",
+    "blocks": 13,
+    "unresolved": 2,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "12-combat-result.rules.md",
+    "blocks": 17,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "13-artillery.rules.md",
+    "blocks": 14,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "14-charge.rules.md",
+    "blocks": 11,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "15-fortifications.rules.md",
+    "blocks": 12,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "16-vedettes.rules.md",
+    "blocks": 14,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "17-supply.rules.md",
+    "blocks": 16,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "18-vehicles.rules.md",
+    "blocks": 18,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "19-reinforcements.rules.md",
+    "blocks": 21,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "2-rules-chain.rules.md",
+    "blocks": 11,
+    "unresolved": 0,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "20-march-orders.rules.md",
+    "blocks": 28,
+    "unresolved": 4,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "21-morale.rules.md",
+    "blocks": 12,
+    "unresolved": 0,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "22-recovery.rules.md",
+    "blocks": 25,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "23-weather.rules.md",
+    "blocks": 31,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "24-cards.rules.md",
+    "blocks": 16,
+    "unresolved": 4,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "3-stacking.rules.md",
+    "blocks": 12,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "4-zoc.rules.md",
+    "blocks": 14,
+    "unresolved": 0,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "5-leaders.rules.md",
+    "blocks": 12,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "6-command.rules.md",
+    "blocks": 22,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "7-movement.rules.md",
+    "blocks": 17,
+    "unresolved": 3,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "8-hidden.rules.md",
+    "blocks": 16,
+    "unresolved": 4,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  },
+  {
+    "file": "9-expulsion.rules.md",
+    "blocks": 11,
+    "unresolved": 4,
+    "present": [
+      "[经典]",
+      "[数值]",
+      "[派生]",
+      "[约束]",
+      "[HDDL]",
+      "[随机] PPDDL",
+      "[随机] RDDL",
+      "[多智]",
+      "[认知]",
+      "[连续]"
+    ],
+    "missing": []
+  }
+]

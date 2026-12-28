@@ -1,0 +1,110 @@
+(define (domain napoleon-5-leaders-epddl)
+  (:requirements :adl :numeric-fluents :derived-predicates :mep)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (adjacent ?h1 ?h2 - hex)
+    (is-commander ?l - leader)
+    (leader-retreat-pending ?l - leader)
+    (same-org ?u - combat-unit ?o - officer)
+    (at ?l - leader ?h - hex)
+    (captured ?l - leader)
+    (leader-at-risk ?l - leader)
+    (off-map ?l - leader)
+    (leader-capturable ?l - leader)
+    (looking ?i - agent)
+  )
+  (:functions
+    (av ?l - leader)
+    (return-turn ?l - leader)
+    (turn)
+  )
+  ;; 规则：5-leaders action — ---------- 5.52：替代军官在两回合后的指挥阶段开始返回 ----------
+  (:action leader-returns
+      :parameters (?l - leader ?h - hex)
+      :precondition (and
+        (off-map ?l)
+        (not (captured ?l))
+        (not (is-commander ?l))
+        (= (turn) (return-turn ?l))
+        (exists (?u - combat-unit ?h2 - hex)
+          (and (at ?u ?h2)
+               (or (= ?h2 ?h) (adjacent ?h2 ?h))
+               (or (is-commander ?l)
+                   (exists (?o - officer) (and (= ?o ?l) (same-org ?u ?o))))))
+      )
+      :effect (and
+        (not (off-map ?l))
+        (at ?l ?h)
+        (decrease (av ?l) 1)
+      )
+    )
+  ;; 规则：5-leaders 认知层 — 将领风险/去向的感知与公告（随机掷骰的边界见标记）
+  (:action announce-leader-fate
+    :act_type announcement
+    :parameters (?i - agent ?l - leader)
+    :precondition (and
+      (captured ?l)
+      ([?i] (captured ?l)))
+    :effect (captured ?l)
+    :observers (and
+      (?i)
+      (forall (diff (?j - agent) (?i)) (?j)))
+  )
+  (:action sense-leader-at-risk
+    :act_type sensing
+    :parameters (?i - agent ?l - leader ?h - hex)
+    :precondition (and
+      (at ?l ?h)
+      (is-commander ?l)
+      ([?i] (is-commander ?l)))
+    :effect (leader-at-risk ?l)
+    :observers (?i)
+    :p_observers (forall (diff (?j - agent) (?i)) (when (looking ?j) (?j)))
+  )
+  (:action order-leader-retreat-check
+    :act_type ontic
+    :parameters (?i - agent ?l - leader ?h - hex)
+    :precondition (and
+      (leader-at-risk ?l)
+      (at ?l ?h)
+      (not (captured ?l))
+      ([?i] (leader-at-risk ?l)))
+    :effect (leader-retreat-pending ?l)
+    :observers (and
+      (?i)
+      (forall (diff (?j - agent) (?i)) (?j)))
+  )
+  ;; 规则：5.3/5.42 将领被俘判定：被俘的将领不在图上且不再是可检定目标；leader-capturable 给出仍可执行被俘检定的将领。
+  (:derived (leader-capturable ?l - leader)
+      (and
+        (leader-at-risk ?l)
+        (not (captured ?l))
+        (not (off-map ?l))
+        (exists (?h - hex) (at ?l ?h))))
+)

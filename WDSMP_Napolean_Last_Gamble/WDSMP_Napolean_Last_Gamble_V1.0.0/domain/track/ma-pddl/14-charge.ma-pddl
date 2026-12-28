@@ -1,0 +1,240 @@
+(define (domain napoleon-14-charge-ma-pddl)
+  (:requirements :multi-agent :adl :numeric-fluents :derived-predicates)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (fortified ?h - hex)
+    (fortification ?h - hex)
+    (fire-charge-forbidden ?h - hex)
+    (charged-unit ?u - unit)
+    (adjacent ?h1 ?h2 - hex)
+    (also-attacked ?h - hex)
+    (at ?u - unit ?h - hex)
+    (bridge-edge ?h1 ?h2 - hex)
+    (castle ?h - hex)
+    (cavalry ?u - unit)
+    (charge-table ?c - column ?d - roll ?r - result)
+    (charged ?h - hex)
+    (eliminated ?u - unit)
+    (enemy-occupied ?h - hex)
+    (light-cavalry ?u - unit)
+    (low-morale-unit ?u - unit)
+    (moved ?u - unit)
+    (mud)
+    (night)
+    (orchard ?h - hex)
+    (phase-charge)
+    (reduced ?u - unit)
+    (road-cost-doubled ?h - hex)
+    (road-march ?u - unit)
+    (slope-up ?h1 ?h2 - hex)
+    (square-hex ?h - hex)
+    (stream-edge ?h1 ?h2 - hex)
+    (town ?h - hex)
+    (woods ?h - hex)
+    (charge-roll ?u - unit ?d - roll)
+    (can-charge ?u - unit ?h1 - hex)
+  )
+  (:functions
+    (mp ?u - unit)
+  )
+  (:agents red blue)
+  ;; 规则：14-charge action — 表的内容放问题文件，动作只查表与执行结果。 / 规则 r14.2.1.1
+  (:action charge
+      :parameters (?u - unit ?h0 ?h1 - hex ?c - column ?d - roll ?res - result)
+      :precondition (and
+        (phase-charge)
+        (cavalry ?u)
+        (at ?u ?h0)
+        (adjacent ?h0 ?h1)
+        (enemy-occupied ?h1)
+        
+        (not (moved ?u))
+        (not (light-cavalry ?u))
+        (not (low-morale-unit ?u))
+        
+        (also-attacked ?h1)
+        
+        (not (woods ?h1))
+        (not (orchard ?h1))
+        (not (town ?h1))
+        (not (castle ?h1))
+        (not (fortified ?h1))
+        (not (fortification ?h1))
+        
+        (not (slope-up ?h0 ?h1))
+        (not (stream-edge ?h0 ?h1))
+        (not (bridge-edge ?h0 ?h1))
+        
+        (not (mud))
+        (not (night))
+        
+        (not (fire-charge-forbidden ?h0))
+        (not (fire-charge-forbidden ?h1))
+        
+        (not (road-march ?u))
+        
+        (not (charged ?h1))
+        
+        (not (charged-unit ?u))
+        (>= (mp ?u) 1)
+        
+        (charge-table ?c ?d ?res)
+      )
+      :effect (and
+        (charged ?h1)
+        (charged-unit ?u)
+        (assign (mp ?u) 0)
+        
+        (when (= ?res Ae)
+          (and (eliminated ?u) (not (at ?u ?h0))))
+        
+        (when (= ?res Pr)
+          (and (reduced ?u) (square-hex ?h1) (road-cost-doubled ?h1)))
+        
+        (when (= ?res OR)
+          (and (not (at ?u ?h0)) (at ?u ?h1))))
+    )
+  ;; 规则：r14.2.1.1 冲锋与查表结算（红蓝双方 agent 版）；14.2 掷骰为 NOTICE 天花板
+  (:action charge-red
+    :agent red
+    :parameters (?u - unit ?h0 ?h1 - hex ?c - column ?d - roll ?res - result)
+    :precondition (and
+      (phase-charge)
+      (cavalry ?u)
+      (at ?u ?h0)
+      (adjacent ?h0 ?h1)
+      (enemy-occupied ?h1)
+      (not (moved ?u))
+      (not (light-cavalry ?u))
+      (not (low-morale-unit ?u))
+      (also-attacked ?h1)
+      (not (woods ?h1))
+      (not (orchard ?h1))
+      (not (town ?h1))
+      (not (castle ?h1))
+      (not (fortified ?h1))
+      (not (fortification ?h1))
+      (not (slope-up ?h0 ?h1))
+      (not (stream-edge ?h0 ?h1))
+      (not (bridge-edge ?h0 ?h1))
+      (not (mud))
+      (not (night))
+      (not (fire-charge-forbidden ?h0))
+      (not (fire-charge-forbidden ?h1))
+      (not (road-march ?u))
+      (not (charged ?h1))
+      (not (charged-unit ?u))
+      (>= (mp ?u) 1)
+      (charge-table ?c ?d ?res)
+    )
+    :effect (and
+      (charged ?h1)
+      (charged-unit ?u)
+      (assign (mp ?u) 0)
+      (when (= ?res Ae)
+        (and (eliminated ?u) (not (at ?u ?h0))))
+      (when (= ?res Pr)
+        (and (reduced ?u) (square-hex ?h1) (road-cost-doubled ?h1)))
+      (when (= ?res OR)
+        (and (not (at ?u ?h0)) (at ?u ?h1)))
+    )
+  )
+  (:action charge-blue
+    :agent blue
+    :parameters (?u - unit ?h0 ?h1 - hex ?c - column ?d - roll ?res - result)
+    :precondition (and
+      (phase-charge)
+      (cavalry ?u)
+      (at ?u ?h0)
+      (adjacent ?h0 ?h1)
+      (enemy-occupied ?h1)
+      (not (moved ?u))
+      (not (light-cavalry ?u))
+      (not (low-morale-unit ?u))
+      (also-attacked ?h1)
+      (not (woods ?h1))
+      (not (orchard ?h1))
+      (not (town ?h1))
+      (not (castle ?h1))
+      (not (fortified ?h1))
+      (not (fortification ?h1))
+      (not (slope-up ?h0 ?h1))
+      (not (stream-edge ?h0 ?h1))
+      (not (bridge-edge ?h0 ?h1))
+      (not (mud))
+      (not (night))
+      (not (fire-charge-forbidden ?h0))
+      (not (fire-charge-forbidden ?h1))
+      (not (road-march ?u))
+      (not (charged ?h1))
+      (not (charged-unit ?u))
+      (>= (mp ?u) 1)
+      (charge-table ?c ?d ?res)
+    )
+    :effect (and
+      (charged ?h1)
+      (charged-unit ?u)
+      (assign (mp ?u) 0)
+      (when (= ?res Ae)
+        (and (eliminated ?u) (not (at ?u ?h0))))
+      (when (= ?res Pr)
+        (and (reduced ?u) (square-hex ?h1) (road-cost-doubled ?h1)))
+      (when (= ?res OR)
+        (and (not (at ?u ?h0)) (at ?u ?h1)))
+    )
+  )
+  ;; 规则：14.1/14.22/14.3 冲锋准入：can-charge 是骑兵资格、未移动、非轻骑兵且非低士气、目标同时被常规进攻，以及地形天气禁令的合取。
+  (:derived (can-charge ?u - unit ?h1 - hex)
+      (exists (?h0 - hex)
+        (and
+          (cavalry ?u)
+          (at ?u ?h0)
+          (adjacent ?h0 ?h1)
+          (enemy-occupied ?h1)
+          (not (moved ?u))
+          (not (light-cavalry ?u))
+          (not (low-morale-unit ?u))
+          (also-attacked ?h1)
+          (not (woods ?h1))
+          (not (orchard ?h1))
+          (not (town ?h1))
+          (not (castle ?h1))
+          (not (fortified ?h1))
+          (not (fortification ?h1))
+          (not (slope-up ?h0 ?h1))
+          (not (stream-edge ?h0 ?h1))
+          (not (bridge-edge ?h0 ?h1))
+          (not (mud))
+          (not (night))
+          (not (fire-charge-forbidden ?h0))
+          (not (fire-charge-forbidden ?h1))
+          (not (road-march ?u))
+          (not (charged ?h1))
+          (not (charged-unit ?u)))))
+)

@@ -93,7 +93,7 @@ python build_tables.py --check   # 只校验
 - 接口沿用 10.x/11.x/12.x/13.x/14.x 的词汇：`engaged`、`attack-column`、
   `crt`、`bomb-table`、`charge-table`、`melee`、`retreat-pending`、
   `exchange-pending`、`committed`、`combined-arms`。
-- 本目录是第 31–32 页的权威表数据。`domain/02-按章模块/12-combat-result.pddl`
+- 本目录是第 31–32 页的权威表数据。`domain/chapter/12-combat-result.pddl`
   里「战斗结果表（46 页）… 列对象 1:2…7:1、骰点 0–8」是早期占位注释，
   与第 32 页不符，以本目录的 12 列 × D6 为准。
 - 合并域里 `melee` 的形参声明成 `roll`；按第 31 页它应是双方**主动值**

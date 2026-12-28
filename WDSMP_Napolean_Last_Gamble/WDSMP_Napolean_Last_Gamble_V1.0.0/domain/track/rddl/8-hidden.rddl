@@ -1,0 +1,162 @@
+domain hidden-8 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		same-side(unit, unit) : { non-fluent, bool, default = false };
+		los(hex, hex) : { non-fluent, bool, default = false };
+		ezoc(hex) : { non-fluent, bool, default = false };
+		vedette(unit) : { non-fluent, bool, default = false };
+		light-cavalry(unit) : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		hidden(unit) : { state-fluent, bool, default = false };
+		revealed(unit) : { state-fluent, bool, default = false };
+		phase-move : { state-fluent, bool, default = false };
+		phase-combat-start : { state-fluent, bool, default = false };
+		phase-combat-end : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		control-begin-move : { action-fluent, bool, default = false };
+		control-begin-combat : { action-fluent, bool, default = false };
+		control-end-combat : { action-fluent, bool, default = false };
+		reveal-visible(unit) : { action-fluent, bool, default = false };
+		reveal-on-ezoc(unit) : { action-fluent, bool, default = false };
+		rehide-unseen(unit) : { action-fluent, bool, default = false };
+		roll-hidden-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) = KronDelta(at(?u, ?h));
+
+		hidden'(?u) =
+			if ( reveal-visible(?u) | reveal-on-ezoc(?u) ) then KronDelta(false)
+			else if ( rehide-unseen(?u) ) then KronDelta(true)
+			else KronDelta(hidden(?u));
+
+		revealed'(?u) =
+			if ( reveal-visible(?u) | reveal-on-ezoc(?u) ) then KronDelta(true)
+			else if ( rehide-unseen(?u) ) then KronDelta(false)
+			else KronDelta(revealed(?u));
+
+		phase-move' = if ( control-begin-move ) then KronDelta(true)
+		              else if ( control-begin-combat | control-end-combat ) then KronDelta(false)
+		              else KronDelta(phase-move);
+		phase-combat-start' = if ( control-begin-combat ) then KronDelta(true)
+		                      else if ( control-end-combat ) then KronDelta(false)
+		                      else KronDelta(phase-combat-start);
+		phase-combat-end' = if ( control-end-combat ) then KronDelta(true)
+		                   else if ( control-begin-combat | control-begin-move ) then KronDelta(false)
+		                   else KronDelta(phase-combat-end);
+
+		die-roll' =
+			if ( roll-hidden-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// 8.3 LOS reveal at combat start
+		forall_{?u : unit} [
+			reveal-visible(?u) =>
+				phase-combat-start ^ hidden(?u) ^
+				( exists_{?v : unit, ?h : hex, ?h2 : hex} [
+					at(?u, ?h) ^ at(?v, ?h2) ^ ~same-side(?u, ?v) ^ los(?h, ?h2)
+				] )
+		];
+
+		// 8.3 recon reveal when a hidden light-cavalry/vedette enters an EZOC
+		forall_{?u : unit} [
+			reveal-on-ezoc(?u) =>
+				phase-move ^ hidden(?u) ^ ( light-cavalry(?u) | vedette(?u) ) ^
+				( exists_{?h : hex} [ at(?u, ?h) ^ ezoc(?h) ] )
+		];
+
+		// 8.5 re-hide at combat end when no enemy LOS reaches the unit
+		forall_{?u : unit} [
+			rehide-unseen(?u) =>
+				phase-combat-end ^ revealed(?u) ^ ~hidden(?u) ^
+				( exists_{?h : hex} [ at(?u, ?h) ] ) ^
+				~( exists_{?v : unit, ?h : hex, ?h2 : hex} [
+					at(?u, ?h) ^ at(?v, ?h2) ^ ~same-side(?u, ?v) ^ los(?h, ?h2)
+				] )
+		];
+
+		roll-hidden-die => phase-move ^ ( exists_{?u : unit} [ hidden(?u) ] );
+
+		control-begin-move => ~phase-move;
+		control-begin-combat => ~phase-combat-start;
+		control-end-combat => phase-combat-start;
+
+		// invariants: hidden and revealed are mutually exclusive; hidden units are on-map
+		forall_{?u : unit} [ ~( hidden(?u) ^ revealed(?u) ) ];
+		forall_{?u : unit} [ hidden(?u) => ( exists_{?h : hex} [ at(?u, ?h) ] ) ];
+		forall_{?u : unit} [ revealed(?u) => ( exists_{?h : hex} [ at(?u, ?h) ] ) ];
+	};
+
+	reward = ( if ( ( exists_{?u : unit} [ reveal-visible(?u) | reveal-on-ezoc(?u) | rehide-unseen(?u) ] ) ) then 1 else 0 );
+}
+
+non-fluents hidden-8-nf {
+	domain = hidden-8;
+	objects {
+		unit : { red-inf, red-lc, red-ved, blue-inf1, blue-inf2 };
+		hex : { h1, h2, h3, h4 };
+	};
+	non-fluents {
+		same-side(red-inf, red-lc);
+		same-side(red-inf, red-ved);
+		same-side(red-lc, red-inf);
+		same-side(red-lc, red-ved);
+		same-side(red-ved, red-inf);
+		same-side(red-ved, red-lc);
+		same-side(blue-inf1, blue-inf2);
+		same-side(blue-inf2, blue-inf1);
+		same-side(red-inf, red-inf);
+		same-side(red-lc, red-lc);
+		same-side(red-ved, red-ved);
+		same-side(blue-inf1, blue-inf1);
+		same-side(blue-inf2, blue-inf2);
+		los(h1, h1);
+		los(h2, h2);
+		los(h3, h3);
+		los(h4, h4);
+		los(h1, h2);
+		los(h2, h1);
+		los(h3, h4);
+		los(h4, h3);
+		light-cavalry(red-lc);
+		vedette(red-ved);
+		ezoc(h3);
+	};
+}
+
+instance hidden-8-pilot {
+	domain = hidden-8;
+	non-fluents = hidden-8-nf;
+	init-state {
+		at(red-inf, h1);
+		at(blue-inf1, h2);
+		at(red-lc, h3);
+		at(red-ved, h3);
+		at(blue-inf2, h4);
+		hidden(red-inf) = true;
+		hidden(red-lc) = true;
+		hidden(red-ved) = true;
+		hidden(blue-inf1) = true;
+		hidden(blue-inf2) = true;
+		phase-move = false;
+		phase-combat-start = false;
+		phase-combat-end = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 6;
+	discount = 1.0;
+}

@@ -1,0 +1,121 @@
+(define (domain napoleon-leaders-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types
+    hex - object
+    unit - object
+    leader officer commander - unit
+  )
+  (:predicates
+    (at ?l - leader ?h - hex)
+    (leader-at-risk ?l - leader)
+    (leader-retreat-pending ?l - leader)
+    (captured ?l - leader)
+    (off-map ?l - leader)
+    (is-commander ?l - leader)
+    (return-due ?l - leader)
+    (enemy-adjacent ?l - leader ?h - hex)
+    (retreat-hex ?h1 ?h2 - hex)
+  )
+  (:tasks
+    (leader-risk-resolution ?l - leader ?h ?to - hex)
+    (leader-retreat-resolution ?l - leader ?h ?to - hex)
+    (leader-return ?l - leader ?h - hex)
+    (leader-risk-mark ?l - leader ?h - hex)
+  )
+  (:action leader-risk-escape
+    :parameters (?l - leader ?h ?to - hex)
+    :precondition (and
+      (leader-at-risk ?l)
+      (at ?l ?h)
+      (not (captured ?l))
+      (retreat-hex ?h ?to)
+    )
+    :effect (and (not (at ?l ?h)) (at ?l ?to) (not (leader-at-risk ?l)))
+  )
+  (:action leader-risk-captured
+    :parameters (?l - leader ?h - hex)
+    :precondition (and (leader-at-risk ?l) (at ?l ?h) (not (captured ?l)))
+    :effect (and
+      (not (at ?l ?h))
+      (off-map ?l)
+      (captured ?l)
+      (not (leader-at-risk ?l))
+    )
+  )
+  (:action leader-retreat-escape
+    :parameters (?l - leader ?h ?to - hex)
+    :precondition (and
+      (leader-retreat-pending ?l)
+      (at ?l ?h)
+      (not (captured ?l))
+      (retreat-hex ?h ?to)
+    )
+    :effect (and (not (at ?l ?h)) (at ?l ?to) (not (leader-retreat-pending ?l)))
+  )
+  (:action leader-retreat-captured
+    :parameters (?l - leader ?h - hex)
+    :precondition (and (leader-retreat-pending ?l) (at ?l ?h) (not (captured ?l)))
+    :effect (and
+      (not (at ?l ?h))
+      (off-map ?l)
+      (captured ?l)
+      (not (leader-retreat-pending ?l))
+    )
+  )
+  (:action leader-returns
+    :parameters (?l - leader ?h - hex)
+    :precondition (and
+      (off-map ?l)
+      (not (captured ?l))
+      (not (is-commander ?l))
+      (return-due ?l)
+    )
+    :effect (and (not (off-map ?l)) (at ?l ?h))
+  )
+  (:action mark-leader-at-risk
+    :parameters (?l - leader ?h - hex)
+    :precondition (and (at ?l ?h) (enemy-adjacent ?l ?h))
+    :effect (leader-at-risk ?l)
+  )
+  (:method m-leader-risk-escape
+    :parameters (?l - leader ?h ?to - hex)
+    :task (leader-risk-resolution ?l ?h ?to)
+    :precondition (and (leader-at-risk ?l) (at ?l ?h) (retreat-hex ?h ?to))
+    :ordered-subtasks (and (t1 (leader-risk-escape ?l ?h ?to)))
+  )
+  (:method m-leader-risk-capture
+    :parameters (?l - leader ?h ?to - hex)
+    :task (leader-risk-resolution ?l ?h ?to)
+    :precondition (and (leader-at-risk ?l) (at ?l ?h) (not (retreat-hex ?h ?to)))
+    :ordered-subtasks (and (t1 (leader-risk-captured ?l ?h)))
+  )
+  (:method m-leader-retreat-escape
+    :parameters (?l - leader ?h ?to - hex)
+    :task (leader-retreat-resolution ?l ?h ?to)
+    :precondition (and (leader-retreat-pending ?l) (at ?l ?h) (retreat-hex ?h ?to))
+    :ordered-subtasks (and (t1 (leader-retreat-escape ?l ?h ?to)))
+  )
+  (:method m-leader-retreat-capture
+    :parameters (?l - leader ?h ?to - hex)
+    :task (leader-retreat-resolution ?l ?h ?to)
+    :precondition (and (leader-retreat-pending ?l) (at ?l ?h) (not (retreat-hex ?h ?to)))
+    :ordered-subtasks (and (t1 (leader-retreat-captured ?l ?h)))
+  )
+  (:method m-leader-return
+    :parameters (?l - leader ?h - hex)
+    :task (leader-return ?l ?h)
+    :precondition (and
+      (off-map ?l)
+      (not (captured ?l))
+      (not (is-commander ?l))
+      (return-due ?l)
+    )
+    :ordered-subtasks (and (t1 (leader-returns ?l ?h)))
+  )
+  (:method m-leader-risk-mark
+    :parameters (?l - leader ?h - hex)
+    :task (leader-risk-mark ?l ?h)
+    :precondition (and (at ?l ?h) (enemy-adjacent ?l ?h))
+    :ordered-subtasks (and (t1 (mark-leader-at-risk ?l ?h)))
+  )
+)

@@ -1,0 +1,246 @@
+(define (domain napoleon-7-movement-derived)
+  (:requirements :adl :numeric-fluents :derived-predicates)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (active ?s - side)
+    (card-mp-active ?s - side)
+    (cavalry ?u - unit)
+    (leader-blocked ?u - unit ?h - hex)
+    (must-stop ?u - unit)
+    (vehicle-blocked ?u - unit ?h - hex)
+    (vehicle-move-blocked ?u - unit ?to - hex)
+    (vehicle-terrain-blocked ?u - unit ?from - hex ?to - hex)
+    (adjacent ?h1 ?h2 - hex)
+    (at ?u - unit ?h - hex)
+    (enemy-occupied ?h - hex)
+    (leader ?u - unit)
+    (light-cavalry ?u - unit)
+    (march-order ?u - unit)
+    (march-step-allowed ?u - unit ?from - hex ?to - hex)
+    (may-move ?u - unit)
+    (night)
+    (night-move-allowed ?u - unit)
+    (moved ?u - unit)
+    (phase-move)
+    (road-edge ?h1 ?h2 - hex)
+    (road-march ?u - unit)
+    (side-of ?u - unit ?s - side)
+    (stacked__movement ?u - unit)
+    (trail-edge ?h1 ?h2 - hex)
+    (phase-move-start)
+    (vedette ?u - unit)
+    (infantry ?u - unit)
+    (may-enter ?u - unit ?from - hex ?to - hex)
+  )
+  (:functions
+    (side-cav-mp ?s - side)
+    (side-inf-mp ?s - side)
+    (march-speed ?u - unit)
+    (mp ?u - unit)
+    (terrain-cost ?u - unit ?h - hex)
+    (printed-mp ?u - unit)
+  )
+  ;; 规则：7-movement action — may-move（由 6.2 派生）作为前置。 / 7.2：阶段开始时移动力重置为印刷值、moved 清零（未用移动力作废）
+  (:action begin-move-phase
+      :parameters ()
+      :precondition (phase-move-start)
+      :effect (and
+        (not (phase-move-start))
+        (forall (?u - unit) (assign (mp ?u) (printed-mp ?u)))
+        
+        
+        (forall (?u - unit ?s - side)
+          (when (and (card-mp-active ?s) (side-of ?u ?s) (active ?s)
+                     (not (night)) (not (leader ?u)) (not (vedette ?u))
+                     (infantry ?u))
+            (assign (mp ?u) (side-inf-mp ?s))))
+        (forall (?u - unit ?s - side)
+          (when (and (card-mp-active ?s) (side-of ?u ?s) (active ?s)
+                     (not (night)) (not (leader ?u)) (not (vedette ?u))
+                     (cavalry ?u) (light-cavalry ?u))
+            (assign (mp ?u) (+ (side-cav-mp ?s) 1))))
+        (forall (?u - unit ?s - side)
+          (when (and (card-mp-active ?s) (side-of ?u ?s) (active ?s)
+                     (not (night)) (not (leader ?u)) (not (vedette ?u))
+                     (cavalry ?u) (not (light-cavalry ?u)))
+            (assign (mp ?u) (side-cav-mp ?s))))
+        
+        (forall (?u - unit)
+          (when (march-order ?u)
+            (assign (mp ?u) (march-speed ?u))))
+        (forall (?u - unit) (not (moved ?u)))
+      )
+    )
+  ;; 规则：7-movement action — 规则 r7.1.1
+  (:action move-one-hex
+      :parameters (?u - unit ?from ?to - hex)
+      :precondition (and
+        (phase-move)
+        (at ?u ?from)
+        (not (must-stop ?u))
+        (not (leader-blocked ?u ?to))
+        (not (vehicle-blocked ?u ?to))
+        (not (vehicle-move-blocked ?u ?to))
+        (not (vehicle-terrain-blocked ?u ?from ?to))
+        (adjacent ?from ?to)
+        (may-move ?u)
+        (night-move-allowed ?u)
+        (march-step-allowed ?u ?from ?to)
+        (not (enemy-occupied ?to))
+        (not (road-edge ?from ?to))        
+        (not (trail-edge ?from ?to))
+        (>= (mp ?u) (terrain-cost ?u ?to))
+      )
+      :effect (and
+        (not (at ?u ?from))
+        (at ?u ?to)
+        (decrease (mp ?u) (terrain-cost ?u ?to))
+        (moved ?u)
+      )
+    )
+  ;; 规则：7-movement action — ---------- 7.52：非道路行军单位沿道路/小径，每格 1 ---------- / 规则 r7.1.1
+  (:action move-road-normal
+      :parameters (?u - unit ?from ?to - hex)
+      :precondition (and
+        (phase-move)
+        (at ?u ?from)
+        (not (must-stop ?u))
+        (not (leader-blocked ?u ?to))
+        (not (vehicle-blocked ?u ?to))
+        (not (vehicle-move-blocked ?u ?to))
+        (not (vehicle-terrain-blocked ?u ?from ?to))
+        (adjacent ?from ?to)
+        (or (road-edge ?from ?to) (trail-edge ?from ?to))
+        (not (road-march ?u))
+        (may-move ?u)
+        (night-move-allowed ?u)
+        (march-step-allowed ?u ?from ?to)
+        (not (enemy-occupied ?to))
+        (>= (mp ?u) 1)
+      )
+      :effect (and
+        (not (at ?u ?from))
+        (at ?u ?to)
+        (decrease (mp ?u) 1)
+        (moved ?u)
+      )
+    )
+  ;; 规则：7-movement action — ---------- 7.52：道路行军单位沿道路，每格 0.5 ---------- / 规则 r7.1.1
+  (:action move-road-march
+      :parameters (?u - unit ?from ?to - hex)
+      :precondition (and
+        (phase-move)
+        (at ?u ?from)
+        (not (must-stop ?u))
+        (not (leader-blocked ?u ?to))
+        (not (vehicle-blocked ?u ?to))
+        (not (vehicle-move-blocked ?u ?to))
+        (not (vehicle-terrain-blocked ?u ?from ?to))
+        (adjacent ?from ?to)
+        (road-edge ?from ?to)
+        (road-march ?u)
+        (may-move ?u)
+        (night-move-allowed ?u)
+        (march-step-allowed ?u ?from ?to)
+        (not (enemy-occupied ?to))
+        (not (stacked__movement ?u))                 
+        (not (exists (?v - unit)           
+               (and (at ?v ?to) (road-march ?v))))
+        (>= (mp ?u) 0.5)
+      )
+      :effect (and
+        (not (at ?u ?from))
+        (at ?u ?to)
+        (decrease (mp ?u) 0.5)
+        (moved ?u)
+      )
+    )
+  ;; 规则：7-movement action — ---------- 7.3：最小移动（第一个格代价 > 移动力） ---------- / 规则 r7.1.1
+  (:action move-minimum
+      :parameters (?u - unit ?from ?to - hex)
+      :precondition (and
+        (phase-move)
+        (at ?u ?from)
+        (not (must-stop ?u))
+        (not (leader-blocked ?u ?to))
+        (not (vehicle-blocked ?u ?to))
+        (not (vehicle-move-blocked ?u ?to))
+        (not (vehicle-terrain-blocked ?u ?from ?to))
+        (adjacent ?from ?to)
+        (may-move ?u)
+        (night-move-allowed ?u)
+        (march-step-allowed ?u ?from ?to)
+        (not (enemy-occupied ?to))
+        (not (moved ?u))                   
+        (> (terrain-cost ?u ?to) (mp ?u))
+      )
+      :effect (and
+        (not (at ?u ?from))
+        (at ?u ?to)
+        (assign (mp ?u) 0)
+        (moved ?u)
+      )
+    )
+  ;; 规则：7-movement action — ---------- r7.5.1.1：宣告道路行军（7.5.1） ---------- / 规则 r7.5.1.1
+  (:action declare-road-march
+      :parameters (?u - unit ?h - hex)
+      :precondition (and
+        (phase-move)
+        (at ?u ?h)
+        (may-move ?u)
+        (not (road-march ?u))
+        (not (leader ?u))                  
+        (not (vedette ?u))
+        (exists (?h2 - hex) (road-edge ?h ?h2))
+      )
+      :effect (and (road-march ?u))
+    )
+  ;; 规则：7-movement action — ---------- r7.5.6.1：结束道路行军（7.5.6，花 1 MP） ---------- / 规则 r7.5.6.1
+  (:action end-road-march
+      :parameters (?u - unit)
+      :precondition (and
+        (phase-move)
+        (road-march ?u)
+        (>= (mp ?u) 1)
+      )
+      :effect (and
+        (not (road-march ?u))
+        (decrease (mp ?u) 1)
+      )
+    )
+  ;; 规则：7.3/7.5 移动准入：may-enter 合并 4 的控制区限制、车辆堆叠/地形限制与敌方占据格，均在移动动作前由派生重新求值。
+  (:derived (may-enter ?u - unit ?from - hex ?to - hex)
+      (and
+        (adjacent ?from ?to)
+        (not (leader-blocked ?u ?to))
+        (not (vehicle-blocked ?u ?to))
+        (not (vehicle-move-blocked ?u ?to))
+        (not (vehicle-terrain-blocked ?u ?from ?to))
+        (not (enemy-occupied ?to))))
+)

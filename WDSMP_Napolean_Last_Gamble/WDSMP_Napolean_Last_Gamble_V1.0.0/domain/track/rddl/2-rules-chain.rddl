@@ -1,0 +1,117 @@
+domain rules-chain-2 {
+	requirements = { reward-deterministic };
+
+	types {
+		phase : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		next-phase(phase, phase) : { non-fluent, bool, default = false };
+
+		current-phase(phase) : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		advance-phase(phase, phase) : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		current-phase'(?q) =
+			if ( ( exists_{?p : phase} [ advance-phase(?p, ?q) ] ) )
+			then KronDelta(true)
+			else if ( ( exists_{?p : phase} [ advance-phase(?q, ?p) ] ) )
+			then KronDelta(false)
+			else KronDelta(current-phase(?q));
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// exactly one current phase (2.0)
+		( ( sum_{?p : phase} [ if ( current-phase(?p) ) then 1 else 0 ] ) <= 1 ) ^
+		( ( sum_{?p : phase} [ if ( current-phase(?p) ) then 1 else 0 ] ) >= 1 ) ^
+		// advance only along the chain, from the current phase
+		forall_{?p : phase} forall_{?q : phase} [
+			advance-phase(?p, ?q) => current-phase(?p) ^ next-phase(?p, ?q)
+		];
+	};
+
+	reward = ( if ( ( exists_{?p : phase, ?q : phase} [ advance-phase(?p, ?q) ] ) ) then 1 else 0 );
+}
+
+non-fluents rules-chain-2-nf {
+	domain = rules-chain-2;
+	objects {
+		phase : {
+			d1-weather, d1-cards, d1-supply, d1-recovery, d1-reorg, d1-command,
+			d1-move-cmd, d1-move-active, d1-los, d1-cav-retreat, d1-art-reaction,
+			d1-attack-declare, d1-bombard, d1-charge, d1-combat, d1-second-los,
+			d2-supply, d2-recovery, d2-reorg, d2-command, d2-move-cmd,
+			d2-move-active, d2-los, d2-cav-retreat, d2-art-reaction,
+			d2-attack-declare, d2-bombard, d2-charge, d2-combat, d2-second-los,
+			n1-disengage, n1-recovery, n1-cards, n1-order, n1-move, n1-end,
+			n2-disengage, n2-recovery, n2-cards, n2-order, n2-move, n2-end
+		};
+	};
+	non-fluents {
+		next-phase(d1-weather, d1-cards);
+		next-phase(d1-cards, d1-supply);
+		next-phase(d1-supply, d1-recovery);
+		next-phase(d1-recovery, d1-reorg);
+		next-phase(d1-reorg, d1-command);
+		next-phase(d1-command, d1-move-cmd);
+		next-phase(d1-move-cmd, d1-move-active);
+		next-phase(d1-move-active, d1-los);
+		next-phase(d1-los, d1-cav-retreat);
+		next-phase(d1-cav-retreat, d1-art-reaction);
+		next-phase(d1-art-reaction, d1-attack-declare);
+		next-phase(d1-attack-declare, d1-bombard);
+		next-phase(d1-bombard, d1-charge);
+		next-phase(d1-charge, d1-combat);
+		next-phase(d1-combat, d1-second-los);
+		next-phase(d1-second-los, d2-supply);
+		next-phase(d2-supply, d2-recovery);
+		next-phase(d2-recovery, d2-reorg);
+		next-phase(d2-reorg, d2-command);
+		next-phase(d2-command, d2-move-cmd);
+		next-phase(d2-move-cmd, d2-move-active);
+		next-phase(d2-move-active, d2-los);
+		next-phase(d2-los, d2-cav-retreat);
+		next-phase(d2-cav-retreat, d2-art-reaction);
+		next-phase(d2-art-reaction, d2-attack-declare);
+		next-phase(d2-attack-declare, d2-bombard);
+		next-phase(d2-bombard, d2-charge);
+		next-phase(d2-charge, d2-combat);
+		next-phase(d2-combat, d2-second-los);
+		next-phase(d2-second-los, d1-weather);
+		next-phase(n1-disengage, n1-recovery);
+		next-phase(n1-recovery, n1-cards);
+		next-phase(n1-cards, n1-order);
+		next-phase(n1-order, n1-move);
+		next-phase(n1-move, n1-end);
+		next-phase(n1-end, n2-disengage);
+		next-phase(n2-disengage, n2-recovery);
+		next-phase(n2-recovery, n2-cards);
+		next-phase(n2-cards, n2-order);
+		next-phase(n2-order, n2-move);
+		next-phase(n2-move, n2-end);
+		next-phase(n2-end, n1-disengage);
+	};
+}
+
+instance rules-chain-2-pilot {
+	domain = rules-chain-2;
+	non-fluents = rules-chain-2-nf;
+	init-state {
+		current-phase(d1-weather);
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 4;
+	discount = 1.0;
+}

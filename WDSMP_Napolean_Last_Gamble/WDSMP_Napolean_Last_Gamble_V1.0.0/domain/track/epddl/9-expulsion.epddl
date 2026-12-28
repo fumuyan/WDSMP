@@ -1,0 +1,150 @@
+(define (domain napoleon-9-expulsion-epddl)
+  (:requirements :adl :numeric-fluents :derived-predicates :mep)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (active ?s - side)
+    (hidden ?u - unit)
+    (revealed ?u - unit)
+    (adjacent ?h1 ?h2 - hex)
+    (at ?u - unit ?h - hex)
+    (expelled ?d - unit)
+    (movement-ended ?u - unit)
+    (must-attack ?u - unit ?d - unit)
+    (phase-move)
+    (retreat-pending ?d - unit)
+    (road-march ?u - unit)
+    (side-of ?u - unit ?s - side)
+    (vedette ?u - unit)
+    (expel-target ?u - unit ?d - unit ?h - hex ?he - hex)
+    (looking ?i - agent)
+  )
+  (:functions
+    (attack-strength ?u - unit)
+    (defense-strength ?h - hex ?s - side)
+    (expelled-count ?d - unit)
+    (move-cost ?h - hex)
+    (retreat-distance ?u - unit)
+    (mp ?u - unit)
+  )
+  ;; 规则：9-expulsion action — 至该格的所有单位战斗力之和”，PDDL 不能聚合，需由状态维护或外部计算。 / 规则 r9.1.1.1
+  (:action expel
+      :parameters (?u - unit ?d - unit ?h ?he - hex ?s - side)
+      :precondition (and
+        (phase-move)
+        (at ?u ?h)
+        (at ?d ?he)
+        (adjacent ?h ?he)
+        (side-of ?u ?s)
+        (active ?s)
+        (not (side-of ?d ?s))              
+        (not (vedette ?u))                 
+        (>= (mp ?u) (move-cost ?he))       
+        (< (expelled-count ?d) 2)          
+      )
+      :effect (and
+        (decrease (mp ?u) (move-cost ?he))
+        
+        (not (hidden ?u)) (revealed ?u)
+        (not (hidden ?d)) (revealed ?d)
+  
+        
+        (when
+          (or (vedette ?d)
+              (>= (/ (attack-strength ?u) (defense-strength ?h ?s)) 5))
+          (and
+            (not (at ?u ?h))
+            (at ?u ?he)                    
+            (retreat-pending ?d)           
+            (assign (retreat-distance ?d) 2)
+            (expelled ?d)
+            (increase (expelled-count ?d) 1)))
+  
+        
+        (when
+          (and (not (vedette ?d))
+               (< (/ (attack-strength ?u) (defense-strength ?h ?s)) 5))
+          (and
+            (not (road-march ?u))
+            (not (road-march ?d))
+            (movement-ended ?u)
+            (must-attack ?u ?d))))
+    )
+  ;; 规则：9-expulsion 认知层 — 驱逐的揭示（9.12 双方展示相关单位）与结果感知
+  (:action announce-expelled
+    :act_type announcement
+    :parameters (?i - agent ?d - unit)
+    :precondition (and
+      (expelled ?d)
+      ([?i] (expelled ?d)))
+    :effect (expelled ?d)
+    :observers (and
+      (?i)
+      (forall (diff (?j - agent) (?i)) (?j)))
+  )
+  (:action sense-expelled
+    :act_type sensing
+    :parameters (?i - agent ?d - unit ?h - hex)
+    :precondition (and
+      (at ?d ?h)
+      (phase-move)
+      ([?i] (phase-move)))
+    :effect (expelled ?d)
+    :observers (?i)
+    :p_observers (forall (diff (?j - agent) (?i)) (when (looking ?j) (?j)))
+  )
+  (:action reveal-on-expel-attempt
+    :act_type ontic
+    :parameters (?i - agent ?u ?d - unit ?h ?he - hex ?s - side)
+    :precondition (and
+      (phase-move)
+      (at ?u ?h)
+      (at ?d ?he)
+      (adjacent ?h ?he)
+      (side-of ?u ?s)
+      (not (side-of ?d ?s))
+      ([?i] (at ?u ?h)))
+    :effect (and
+      (not (hidden ?u))
+      (revealed ?u)
+      (not (hidden ?d))
+      (revealed ?d))
+    :observers (and
+      (?i)
+      (forall (diff (?j - agent) (?i)) (?j)))
+  )
+  ;; 规则：9.11/9.14 驱逐目标：与敌相邻且不是侦骑的尝试者；expel-target 只合并这些静态条件，战斗力比仍由数值动作判定。
+  (:derived (expel-target ?u - unit ?d - unit ?h ?he - hex)
+      (and
+        (at ?u ?h)
+        (at ?d ?he)
+        (adjacent ?h ?he)
+        (exists (?s - side)
+          (and (side-of ?u ?s) (not (side-of ?d ?s))))
+        (not (vedette ?u))))
+)

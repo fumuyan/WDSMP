@@ -1,0 +1,229 @@
+domain march-orders-20 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		side : object;
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		side-of(unit, side) : { non-fluent, bool, default = false };
+		march-eligible(unit) : { non-fluent, bool, default = false };
+		town(hex) : { non-fluent, bool, default = false };
+		bridge-hex(hex) : { non-fluent, bool, default = false };
+		retreat-target(side, hex) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		in-command(unit) : { non-fluent, bool, default = false };
+		adjacent-enemy(unit) : { non-fluent, bool, default = false };
+
+		game-start : { state-fluent, bool, default = false };
+		march-order(unit, hex) : { state-fluent, bool, default = false };
+		pending-march-order(unit, hex) : { state-fluent, bool, default = false };
+		used-start-order(side) : { state-fluent, bool, default = false };
+		used-night-order(side) : { state-fluent, bool, default = false };
+		used-general-retreat(side) : { state-fluent, bool, default = false };
+		general-retreat(side, hex) : { state-fluent, bool, default = false };
+		general-retreat-exempt(unit) : { state-fluent, bool, default = false };
+		general-retreat-turn(side) : { state-fluent, int, default = 0 };
+		canceled-order(unit) : { state-fluent, bool, default = false };
+		night : { state-fluent, bool, default = false };
+		phase-command : { state-fluent, bool, default = false };
+		phase-night-distribution : { state-fluent, bool, default = false };
+		phase-day-start : { state-fluent, bool, default = false };
+		turn : { state-fluent, int, default = 1 };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		issue-march-order(unit, hex) : { action-fluent, bool, default = false };
+		issue-night-march-order(unit, hex) : { action-fluent, bool, default = false };
+		activate-night-orders : { action-fluent, bool, default = false };
+		cancel-march-order(unit, hex) : { action-fluent, bool, default = false };
+		issue-general-retreat(side, hex) : { action-fluent, bool, default = false };
+		release-general-retreat(unit) : { action-fluent, bool, default = false };
+		advance-turn : { action-fluent, bool, default = false };
+		control-phase-command : { action-fluent, bool, default = false };
+		control-phase-night-distribution : { action-fluent, bool, default = false };
+		control-phase-day-start : { action-fluent, bool, default = false };
+		roll-d6 : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		game-start' = KronDelta(game-start);
+
+		march-order'(?u, ?h) =
+			if ( activate-night-orders ^ pending-march-order(?u, ?h) ) then KronDelta(true)
+			else if ( issue-march-order(?u, ?h) ) then KronDelta(true)
+			else if ( cancel-march-order(?u, ?h) ) then KronDelta(false)
+			else if ( ( exists_{?s : side, ?hr : hex} [
+			             issue-general-retreat(?s, ?hr) ^ side-of(?u, ?s) ^ march-order(?u, ?h) ] ) )
+			then KronDelta(false)
+			else if ( activate-night-orders ^ ( exists_{?h2 : hex} [ pending-march-order(?u, ?h2) ] ) ^ march-order(?u, ?h) )
+			then KronDelta(false)
+			else KronDelta(march-order(?u, ?h));
+
+		pending-march-order'(?u, ?h) =
+			if ( activate-night-orders ) then KronDelta(false)
+			else if ( issue-night-march-order(?u, ?h) ) then KronDelta(true)
+			else KronDelta(pending-march-order(?u, ?h));
+
+		used-start-order'(?s) =
+			if ( ( exists_{?u : unit, ?h : hex} [ issue-march-order(?u, ?h) ^ side-of(?u, ?s) ] ) )
+			then KronDelta(true) else KronDelta(used-start-order(?s));
+
+		used-night-order'(?s) =
+			if ( activate-night-orders ) then KronDelta(false)
+			else if ( ( exists_{?u : unit, ?h : hex} [ issue-night-march-order(?u, ?h) ^ side-of(?u, ?s) ] ) )
+			then KronDelta(true) else KronDelta(used-night-order(?s));
+
+		used-general-retreat'(?s) =
+			if ( ( exists_{?h : hex} [ issue-general-retreat(?s, ?h) ] ) )
+			then KronDelta(true) else KronDelta(used-general-retreat(?s));
+
+		general-retreat'(?s, ?h) =
+			if ( issue-general-retreat(?s, ?h) ) then KronDelta(true)
+			else KronDelta(general-retreat(?s, ?h));
+
+		general-retreat-exempt'(?u) =
+			if ( ( exists_{?s : side, ?h : hex} [ issue-general-retreat(?s, ?h) ^ side-of(?u, ?s) ] ) )
+			then KronDelta(false)
+			else if ( release-general-retreat(?u) ) then KronDelta(true)
+			else KronDelta(general-retreat-exempt(?u));
+
+		general-retreat-turn'(?s) =
+			if ( ( exists_{?h : hex} [ issue-general-retreat(?s, ?h) ] ) )
+			then KronDelta(turn) else KronDelta(general-retreat-turn(?s));
+
+		canceled-order'(?u) =
+			if ( ( exists_{?h : hex} [ cancel-march-order(?u, ?h) ] ) )
+			then KronDelta(true) else KronDelta(canceled-order(?u));
+
+		night' =
+			if ( control-phase-night-distribution ) then KronDelta(true)
+			else if ( control-phase-day-start | activate-night-orders ) then KronDelta(false)
+			else KronDelta(night);
+
+		phase-command' =
+			if ( control-phase-command ) then KronDelta(true)
+			else if ( control-phase-night-distribution | control-phase-day-start ) then KronDelta(false)
+			else KronDelta(phase-command);
+		phase-night-distribution' =
+			if ( control-phase-night-distribution ) then KronDelta(true)
+			else if ( control-phase-command | control-phase-day-start | activate-night-orders ) then KronDelta(false)
+			else KronDelta(phase-night-distribution);
+		phase-day-start' =
+			if ( control-phase-day-start ) then KronDelta(true)
+			else if ( control-phase-command | control-phase-night-distribution ) then KronDelta(false)
+			else KronDelta(phase-day-start);
+
+		turn' = if ( advance-turn ) then KronDelta(turn + 1) else KronDelta(turn);
+
+		die-roll' =
+			if ( roll-d6 )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// r20.21 opening march order
+		forall_{?u : unit, ?h : hex} [
+			issue-march-order(?u, ?h) =>
+				game-start ^ march-eligible(?u) ^ ( town(?h) | bridge-hex(?h) ) ^
+				( forall_{?s : side} [ side-of(?u, ?s) => ~used-start-order(?s) ] ) ^
+				~( exists_{?h2 : hex} [ march-order(?u, ?h2) ] ) ^ ~pending-march-order(?u, ?h)
+		];
+
+		// r20.42 night march order
+		forall_{?u : unit, ?h : hex} [
+			issue-night-march-order(?u, ?h) =>
+				phase-night-distribution ^ march-eligible(?u) ^ ( town(?h) | bridge-hex(?h) ) ^
+				( forall_{?s : side} [ side-of(?u, ?s) => ~used-night-order(?s) ] ) ^
+				~pending-march-order(?u, ?h)
+		];
+
+		// activate-night-orders at the first day start
+		activate-night-orders => phase-day-start;
+
+		// r20.23 cancel march order
+		forall_{?u : unit, ?h : hex} [
+			cancel-march-order(?u, ?h) =>
+				march-order(?u, ?h) ^ ~pending-march-order(?u, ?h) ^
+				( adjacent-enemy(?u) | ( phase-command ^ in-command(?u) ) )
+		];
+
+		// r20.51 general retreat
+		forall_{?s : side, ?h : hex} [
+			issue-general-retreat(?s, ?h) =>
+				( phase-command | phase-night-distribution ) ^ ~used-general-retreat(?s) ^
+				retreat-target(?s, ?h)
+		];
+
+		// 20.51 release general retreat (per-unit conservative reading, NOTICE §1.5)
+		forall_{?u : unit} [
+			release-general-retreat(?u) =>
+				( exists_{?s : side, ?h : hex} [
+					general-retreat(?s, ?h) ^ side-of(?u, ?s) ^ ~low-morale(?u) ^
+					in-command(?u) ^ ~general-retreat-exempt(?u) ^
+					( adjacent-enemy(?u) | ( turn > general-retreat-turn(?s) ) )
+				] )
+		];
+
+		control-phase-command => ~phase-command;
+		control-phase-night-distribution => ~phase-night-distribution;
+		control-phase-day-start => ~phase-day-start;
+
+		// 20.5 invariants: used flag only after issuing; exempt units follow a retreat
+		forall_{?s : side} [ used-general-retreat(?s) => ( exists_{?h : hex} [ general-retreat(?s, ?h) ] ) ];
+		forall_{?u : unit} [ general-retreat-exempt(?u) =>
+			( exists_{?s : side, ?h : hex} [ general-retreat(?s, ?h) ^ side-of(?u, ?s) ] ) ];
+	};
+
+	reward =
+		  ( if ( ( exists_{?u : unit, ?h : hex} [ issue-march-order(?u, ?h) | issue-night-march-order(?u, ?h) ] ) ) then 1 else 0 )
+		+ ( if ( activate-night-orders ) then 1 else 0 )
+		+ ( if ( ( exists_{?s : side, ?h : hex} [ issue-general-retreat(?s, ?h) ] ) ) then 2 else 0 )
+		+ ( if ( ( exists_{?u : unit} [ release-general-retreat(?u) ] ) ) then 1 else 0 );
+}
+
+non-fluents march-orders-20-nf {
+	domain = march-orders-20;
+	objects {
+		unit : { red-inf, red-cav, blue-inf };
+		hex : { h1, h2, h3 };
+		side : { red, blue };
+	};
+	non-fluents {
+		side-of(red-inf, red);
+		side-of(red-cav, red);
+		side-of(blue-inf, blue);
+		march-eligible(red-inf);
+		march-eligible(red-cav);
+		march-eligible(blue-inf);
+		town(h1);
+		bridge-hex(h2);
+		retreat-target(red, h3);
+		retreat-target(blue, h1);
+		in-command(red-inf);
+		in-command(red-cav);
+	};
+}
+
+instance march-orders-20-pilot {
+	domain = march-orders-20;
+	non-fluents = march-orders-20-nf;
+	init-state {
+		game-start = true;
+		phase-command = true;
+		phase-night-distribution = false;
+		phase-day-start = false;
+		night = false;
+		turn = 1;
+		general-retreat-turn(red) = 0;
+		general-retreat-turn(blue) = 0;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 6;
+	discount = 1.0;
+}

@@ -1,0 +1,207 @@
+domain artillery-13 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		column : { @c1, @c2, @c3, @c4, @c5 };
+		roll : { @r1, @r2, @r3, @r4, @r5, @r6 };
+		result : { @Ae, @Ar, @Ar2, @Ar3, @Dr, @Dr2, @Dr3, @Dr4, @De, @Ex, @Sk, @R1, @S, @R2, @Pr, @Pr1, @Pr2, @OR };
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		bomb-table(column, roll, result) : { non-fluent, bool, default = false };
+		artillery(unit) : { non-fluent, bool, default = false };
+		leader(unit) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		road-march(unit) : { non-fluent, bool, default = false };
+		town(hex) : { non-fluent, bool, default = false };
+		orchard(hex) : { non-fluent, bool, default = false };
+		woods(hex) : { non-fluent, bool, default = false };
+		castle(hex) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		river-edge(hex, hex) : { non-fluent, bool, default = false };
+		frozen-edge(hex, hex) : { non-fluent, bool, default = false };
+		bridge-edge(hex, hex) : { non-fluent, bool, default = false };
+		los(hex, hex) : { non-fluent, bool, default = false };
+		distance(hex, hex) : { non-fluent, int, default = 0 };
+		enemy-occupied(hex) : { non-fluent, bool, default = false };
+		ezoc__artillery(hex) : { non-fluent, bool, default = false };
+		stacked-with(unit, unit) : { non-fluent, bool, default = false };
+		fire-bombard-forbidden(hex) : { non-fluent, bool, default = false };
+		bombard-forbidden : { non-fluent, bool, default = false };
+		av(unit) : { non-fluent, int, default = 2 };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		bombarded-unit(unit) : { state-fluent, bool, default = false };
+		bombarded(hex) : { state-fluent, bool, default = false };
+		bomb-result(hex, result) : { state-fluent, bool, default = false };
+		phase-bombard-start : { state-fluent, bool, default = false };
+		phase-bombard : { state-fluent, bool, default = false };
+		phase-reaction : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		hold-success(unit) : { interm-fluent, bool, level = 1 };
+		hold-success-low(unit) : { interm-fluent, bool, level = 1 };
+
+		begin-bombard-phase : { action-fluent, bool, default = false };
+		bombard(unit, hex, result) : { action-fluent, bool, default = false };
+		counter-battery(unit, hex, result) : { action-fluent, bool, default = false };
+		hold-ground(unit, hex) : { action-fluent, bool, default = false };
+		hold-ground-low-morale(unit, hex) : { action-fluent, bool, default = false };
+		control-to-reaction : { action-fluent, bool, default = false };
+		control-end-reaction : { action-fluent, bool, default = false };
+		roll-bombard-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		hold-success(?u) = Bernoulli( av(?u) / 6.0 );
+		hold-success-low(?u) = Bernoulli( ( av(?u) - 1 ) / 6.0 );
+
+		at'(?u, ?h) = KronDelta(at(?u, ?h));
+
+		bombarded-unit'(?u) =
+			if ( ( exists_{?h : hex, ?res : result} [ bombard(?u, ?h, ?res) | counter-battery(?u, ?h, ?res) ] ) )
+			then KronDelta(true)
+			else if ( begin-bombard-phase ) then KronDelta(false)
+			else KronDelta(bombarded-unit(?u));
+
+		bombarded'(?h) =
+			if ( ( exists_{?u : unit, ?res : result} [ bombard(?u, ?h, ?res) | counter-battery(?u, ?h, ?res) ] ) )
+			then KronDelta(true)
+			else if ( begin-bombard-phase ) then KronDelta(false)
+			else KronDelta(bombarded(?h));
+
+		bomb-result'(?h, ?res) =
+			if ( ( exists_{?u : unit} [ bombard(?u, ?h, ?res) | counter-battery(?u, ?h, ?res) ] ) )
+			then KronDelta(true)
+			else if ( ( exists_{?u : unit, ?res2 : result} [ bombard(?u, ?h, ?res2) | counter-battery(?u, ?h, ?res2) ] ) )
+			then KronDelta(false)
+			else if ( ( ( exists_{?u : unit} [ hold-ground(?u, ?h) ^ hold-success(?u) ] ) |
+			            ( exists_{?u : unit} [ hold-ground-low-morale(?u, ?h) ^ hold-success-low(?u) ] ) ) ^ ( ?res == @R1 ) )
+			then KronDelta(true)
+			else if ( ( ( exists_{?u : unit} [ hold-ground(?u, ?h) ^ hold-success(?u) ] ) |
+			            ( exists_{?u : unit} [ hold-ground-low-morale(?u, ?h) ^ hold-success-low(?u) ] ) ) ^ ( ?res == @Dr ) )
+			then KronDelta(false)
+			else KronDelta(bomb-result(?h, ?res));
+
+		phase-bombard-start' = if ( begin-bombard-phase ) then KronDelta(false) else KronDelta(phase-bombard-start);
+		phase-bombard' =
+			if ( begin-bombard-phase ) then KronDelta(true)
+			else if ( control-to-reaction ) then KronDelta(false)
+			else KronDelta(phase-bombard);
+		phase-reaction' =
+			if ( control-to-reaction ) then KronDelta(true)
+			else if ( control-end-reaction ) then KronDelta(false)
+			else KronDelta(phase-reaction);
+
+		die-roll' =
+			if ( roll-bombard-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		begin-bombard-phase => phase-bombard-start;
+		control-to-reaction => phase-bombard;
+		control-end-reaction => phase-reaction;
+
+		// r13.3.1.1 bombard
+		forall_{?u : unit, ?h : hex, ?res : result} [
+			bombard(?u, ?h, ?res) =>
+				phase-bombard ^ ~bombard-forbidden ^ artillery(?u) ^
+				enemy-occupied(?h) ^ ~woods(?h) ^ ~orchard(?h) ^ ~castle(?h) ^
+				~road-march(?u) ^ ~bombarded-unit(?u) ^ ~bombarded(?h) ^
+				( exists_{?h0 : hex} [
+					at(?u, ?h0) ^ ~woods(?h0) ^ ~orchard(?h0) ^ ~adjacent(?h0, ?h) ^
+					~fire-bombard-forbidden(?h0) ^ ~fire-bombard-forbidden(?h) ^
+					los(?h0, ?h) ^
+					( ( distance(?h0, ?h) == 2 ) | ( distance(?h0, ?h) == 3 ) |
+					  ( river-edge(?h0, ?h) ^ ~frozen-edge(?h0, ?h) ^ ~bridge-edge(?h0, ?h) ) ) ^
+					~( ( distance(?h0, ?h) == 3 ) ^ town(?h) ) ^
+					( ~ezoc__artillery(?h0) | ( exists_{?v : unit} [ stacked-with(?u, ?v) ] ) )
+				] ) ^
+				( exists_{?c : column, ?r : roll} [ bomb-table(?c, ?r, ?res) ] )
+		];
+
+		// 13.5.1 counter-battery
+		forall_{?u : unit, ?h : hex, ?res : result} [
+			counter-battery(?u, ?h, ?res) =>
+				phase-reaction ^ ~bombard-forbidden ^ artillery(?u) ^
+				enemy-occupied(?h) ^ ~bombarded(?h) ^ ~bombarded-unit(?u) ^
+				( exists_{?h0 : hex} [
+					at(?u, ?h0) ^ ~fire-bombard-forbidden(?h0) ^ ~fire-bombard-forbidden(?h) ^
+					los(?h0, ?h) ^ ( ( distance(?h0, ?h) == 2 ) | ( distance(?h0, ?h) == 3 ) )
+				] ) ^
+				( exists_{?c : column, ?r : roll} [ bomb-table(?c, ?r, ?res) ] )
+		];
+
+		// r13.3.9.1 hold ground (Dr -> R1 on success)
+		forall_{?u : unit, ?h : hex} [
+			hold-ground(?u, ?h) =>
+				bomb-result(?h, @Dr) ^ at(?u, ?h) ^ leader(?u) ^ ~low-morale(?u)
+		];
+		forall_{?u : unit, ?h : hex} [
+			hold-ground-low-morale(?u, ?h) =>
+				bomb-result(?h, @Dr) ^ at(?u, ?h) ^ leader(?u) ^ low-morale(?u)
+		];
+
+		// 13.33/13.37/13.38 invariants
+		forall_{?h : hex} [ bombarded(?h) => ( exists_{?res : result} [ bomb-result(?h, ?res) ] ) ];
+		forall_{?u : unit} [ bombarded-unit(?u) => ( exists_{?h : hex} [ at(?u, ?h) ] ) ];
+	};
+
+	reward = ( sum_{?u : unit, ?h : hex, ?res : result} [
+		if ( bombard(?u, ?h, ?res) | counter-battery(?u, ?h, ?res) ) then 1 else 0
+	] );
+}
+
+non-fluents artillery-13-nf {
+	domain = artillery-13;
+	objects {
+		unit : { red-art1, blue-leader, blue-inf };
+		hex : { h1, h2, h3, h4 };
+	};
+	non-fluents {
+		artillery(red-art1);
+		leader(blue-leader);
+		distance(h1, h3) = 2;
+		distance(h1, h4) = 3;
+		distance(h1, h2) = 1;
+		distance(h2, h3) = 1;
+		los(h1, h3);
+		los(h1, h4);
+		enemy-occupied(h3);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		adjacent(h2, h3);
+		adjacent(h3, h2);
+		bomb-table(@c1, @r1, @Dr);
+		bomb-table(@c1, @r2, @R1);
+		bomb-table(@c1, @r3, @Ae);
+		bomb-table(@c1, @r4, @Ar);
+		bomb-table(@c1, @r5, @De);
+		bomb-table(@c1, @r6, @Ex);
+		av(red-art1) = 2;
+		av(blue-leader) = 4;
+	};
+}
+
+instance artillery-13-pilot {
+	domain = artillery-13;
+	non-fluents = artillery-13-nf;
+	init-state {
+		at(red-art1, h1);
+		at(blue-leader, h3);
+		phase-bombard-start = true;
+		phase-bombard = false;
+		phase-reaction = false;
+		bomb-result(h3, @Dr) = true;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

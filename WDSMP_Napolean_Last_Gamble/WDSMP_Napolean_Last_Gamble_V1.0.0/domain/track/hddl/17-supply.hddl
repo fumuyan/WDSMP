@@ -1,0 +1,118 @@
+(define (domain napoleon-supply-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types
+    hex side - object
+    unit - object
+  )
+  (:predicates
+    (phase-supply-check)
+    (active ?s - side)
+    (side-of ?u - unit ?s - side)
+    (supply-resolved ?s - side)
+    (supply-side-checked ?s - side)
+    (auto-supply ?u - unit)
+    (out-of-supply ?u - unit)
+    (in-supply-normal ?u - unit ?s - side)
+    (in-supply ?u - unit ?s - side)
+  )
+  (:tasks
+    (supply-check-unit ?u - unit ?s - side)
+    (supply-finish ?s - side)
+    (expire-auto-supply-task ?u - unit ?s - side)
+    (supply-reset-task ?s - side)
+    (supply-phase ?u - unit ?s - side)
+  )
+  (:action mark-in-supply
+    :parameters (?u - unit ?s - side)
+    :precondition (and
+      (phase-supply-check)
+      (active ?s)
+      (side-of ?u ?s)
+      (in-supply-normal ?u ?s)
+    )
+    :effect (and (not (out-of-supply ?u)) (in-supply ?u ?s))
+  )
+  (:action mark-out-of-supply
+    :parameters (?u - unit ?s - side)
+    :precondition (and
+      (phase-supply-check)
+      (active ?s)
+      (side-of ?u ?s)
+      (not (in-supply-normal ?u ?s))
+    )
+    :effect (out-of-supply ?u)
+  )
+  (:action finish-supply-resolution
+    :parameters (?s - side)
+    :precondition (and
+      (phase-supply-check)
+      (not (supply-resolved ?s))
+      (supply-side-checked ?s)
+    )
+    :effect (supply-resolved ?s)
+  )
+  (:action expire-auto-supply
+    :parameters (?u - unit ?s - side)
+    :precondition (and (supply-resolved ?s) (auto-supply ?u) (side-of ?u ?s))
+    :effect (not (auto-supply ?u))
+  )
+  (:action reset-supply-resolution
+    :parameters (?s - side)
+    :precondition (and (supply-resolved ?s))
+    :effect (not (supply-resolved ?s))
+  )
+  (:method m-supply-in
+    :parameters (?u - unit ?s - side)
+    :task (supply-check-unit ?u ?s)
+    :precondition (and
+      (phase-supply-check)
+      (active ?s)
+      (side-of ?u ?s)
+      (in-supply-normal ?u ?s)
+    )
+    :ordered-subtasks (and (t1 (mark-in-supply ?u ?s)))
+  )
+  (:method m-supply-out
+    :parameters (?u - unit ?s - side)
+    :task (supply-check-unit ?u ?s)
+    :precondition (and
+      (phase-supply-check)
+      (active ?s)
+      (side-of ?u ?s)
+      (not (in-supply-normal ?u ?s))
+    )
+    :ordered-subtasks (and (t1 (mark-out-of-supply ?u ?s)))
+  )
+  (:method m-supply-finish
+    :parameters (?s - side)
+    :task (supply-finish ?s)
+    :precondition (and
+      (phase-supply-check)
+      (not (supply-resolved ?s))
+      (supply-side-checked ?s)
+    )
+    :ordered-subtasks (and (t1 (finish-supply-resolution ?s)))
+  )
+  (:method m-expire-auto-supply
+    :parameters (?u - unit ?s - side)
+    :task (expire-auto-supply-task ?u ?s)
+    :precondition (and (supply-resolved ?s) (auto-supply ?u) (side-of ?u ?s))
+    :ordered-subtasks (and (t1 (expire-auto-supply ?u ?s)))
+  )
+  (:method m-supply-reset
+    :parameters (?s - side)
+    :task (supply-reset-task ?s)
+    :precondition (and (supply-resolved ?s))
+    :ordered-subtasks (and (t1 (reset-supply-resolution ?s)))
+  )
+  (:method m-supply-phase
+    :parameters (?u - unit ?s - side)
+    :task (supply-phase ?u ?s)
+    :precondition (and (phase-supply-check) (active ?s) (side-of ?u ?s))
+    :subtasks (and
+      (t1 (supply-check-unit ?u ?s))
+      (t2 (supply-finish ?s))
+    )
+    :ordering (and (< t1 t2))
+  )
+)

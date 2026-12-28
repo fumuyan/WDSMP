@@ -1,0 +1,427 @@
+[
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\10-combat.rules.md",
+    "header_ok": true,
+    "blocks": 14,
+    "invalid_blocks": [],
+    "unresolved": 4,
+    "dialect_tags": {
+      "[经典]": 5,
+      "[数值]": 1,
+      "[派生]": 1,
+      "[随机]": 2,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\11-combat-mods.rules.md",
+    "header_ok": true,
+    "blocks": 13,
+    "invalid_blocks": [],
+    "unresolved": 2,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 3,
+      "[派生]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\12-combat-result.rules.md",
+    "header_ok": true,
+    "blocks": 17,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 3,
+      "[数值]": 3,
+      "[派生]": 4,
+      "[随机]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\13-artillery.rules.md",
+    "header_ok": true,
+    "blocks": 14,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 2,
+      "[数值]": 5,
+      "[随机]": 3,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\14-charge.rules.md",
+    "header_ok": true,
+    "blocks": 11,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 2,
+      "[随机]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\15-fortifications.rules.md",
+    "header_ok": true,
+    "blocks": 12,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 2,
+      "[数值]": 2,
+      "[派生]": 2,
+      "[随机]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\16-vedettes.rules.md",
+    "header_ok": true,
+    "blocks": 14,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 5,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\17-supply.rules.md",
+    "header_ok": true,
+    "blocks": 16,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 3,
+      "[数值]": 2,
+      "[派生]": 5,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\18-vehicles.rules.md",
+    "header_ok": true,
+    "blocks": 18,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 6,
+      "[数值]": 2,
+      "[派生]": 3,
+      "[随机]": 3,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\19-reinforcements.rules.md",
+    "header_ok": true,
+    "blocks": 21,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 3,
+      "[数值]": 7,
+      "[派生]": 6,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\2-rules-chain.rules.md",
+    "header_ok": true,
+    "blocks": 11,
+    "invalid_blocks": [],
+    "unresolved": 0,
+    "dialect_tags": {
+      "[HDDL]": 1,
+      "[经典]": 2,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[数值]": 1,
+      "[随机]": 2,
+      "[连续]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\20-march-orders.rules.md",
+    "header_ok": true,
+    "blocks": 28,
+    "invalid_blocks": [],
+    "unresolved": 4,
+    "dialect_tags": {
+      "[经典]": 7,
+      "[数值]": 7,
+      "[派生]": 8,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\21-morale.rules.md",
+    "header_ok": true,
+    "blocks": 12,
+    "invalid_blocks": [],
+    "unresolved": 0,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 3,
+      "[派生]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\22-recovery.rules.md",
+    "header_ok": true,
+    "blocks": 25,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 8,
+      "[数值]": 6,
+      "[随机]": 4,
+      "[派生]": 3,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\23-weather.rules.md",
+    "header_ok": true,
+    "blocks": 31,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 2,
+      "[数值]": 1,
+      "[派生]": 21,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\24-cards.rules.md",
+    "header_ok": true,
+    "blocks": 16,
+    "invalid_blocks": [],
+    "unresolved": 4,
+    "dialect_tags": {
+      "[经典]": 3,
+      "[数值]": 5,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\3-stacking.rules.md",
+    "header_ok": true,
+    "blocks": 12,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 2,
+      "[派生]": 3,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\4-zoc.rules.md",
+    "header_ok": true,
+    "blocks": 14,
+    "invalid_blocks": [],
+    "unresolved": 0,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 1,
+      "[派生]": 5,
+      "[约束]": 1,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\5-leaders.rules.md",
+    "header_ok": true,
+    "blocks": 12,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 2,
+      "[随机]": 3,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\6-command.rules.md",
+    "header_ok": true,
+    "blocks": 22,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 3,
+      "[数值]": 7,
+      "[派生]": 6,
+      "[随机]": 5,
+      "[多智]": 1,
+      "[认知]": 1,
+      "[约束]": 1,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\7-movement.rules.md",
+    "header_ok": true,
+    "blocks": 17,
+    "invalid_blocks": [],
+    "unresolved": 3,
+    "dialect_tags": {
+      "[经典]": 2,
+      "[数值]": 7,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\8-hidden.rules.md",
+    "header_ok": true,
+    "blocks": 16,
+    "invalid_blocks": [],
+    "unresolved": 4,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 1,
+      "[派生]": 3,
+      "[连续]": 5,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\9-expulsion.rules.md",
+    "header_ok": true,
+    "blocks": 11,
+    "invalid_blocks": [],
+    "unresolved": 4,
+    "dialect_tags": {
+      "[经典]": 1,
+      "[数值]": 2,
+      "[认知]": 1,
+      "[多智]": 1,
+      "[派生]": 1,
+      "[约束]": 1,
+      "[随机]": 2,
+      "[连续]": 1,
+      "[HDDL]": 1
+    }
+  },
+  {
+    "file": "D:\\Codes\\XuanCe\\测试项目_孤注一掷\\WDSMP_Napolean_Last_Gamble_V1.0.0\\domain\\chapter\\_shared.rules.md",
+    "header_ok": true,
+    "blocks": 2,
+    "invalid_blocks": [],
+    "unresolved": 0,
+    "dialect_tags": {
+      "[经典]": 2,
+      "[数值]": 2
+    }
+  }
+]

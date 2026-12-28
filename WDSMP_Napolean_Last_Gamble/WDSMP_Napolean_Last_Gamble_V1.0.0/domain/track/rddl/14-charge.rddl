@@ -1,0 +1,193 @@
+domain charge-14 {
+	requirements = { reward-deterministic };
+
+	types {
+		unit : object;
+		hex : object;
+		column : { @c1, @c2, @c3, @c4, @c5 };
+		roll : { @r1, @r2, @r3, @r4, @r5, @r6 };
+		result : { @Ae, @Ar, @Ar2, @Ar3, @Dr, @Dr2, @Dr3, @Dr4, @De, @Ex, @Sk, @R1, @S, @R2, @Pr, @Pr1, @Pr2, @OR };
+	};
+
+	pvariables {
+		charge-table(column, roll, result) : { non-fluent, bool, default = false };
+		cavalry(unit) : { non-fluent, bool, default = false };
+		light-cavalry(unit) : { non-fluent, bool, default = false };
+		low-morale(unit) : { non-fluent, bool, default = false };
+		moved(unit) : { non-fluent, bool, default = false };
+		road-march(unit) : { non-fluent, bool, default = false };
+		also-attacked(hex) : { non-fluent, bool, default = false };
+		woods(hex) : { non-fluent, bool, default = false };
+		orchard(hex) : { non-fluent, bool, default = false };
+		town(hex) : { non-fluent, bool, default = false };
+		castle(hex) : { non-fluent, bool, default = false };
+		fortified(hex) : { non-fluent, bool, default = false };
+		fortification(hex) : { non-fluent, bool, default = false };
+		enemy-occupied(hex) : { non-fluent, bool, default = false };
+		fire-charge-forbidden(hex) : { non-fluent, bool, default = false };
+		slope-up(hex, hex) : { non-fluent, bool, default = false };
+		stream-edge(hex, hex) : { non-fluent, bool, default = false };
+		bridge-edge(hex, hex) : { non-fluent, bool, default = false };
+		adjacent(hex, hex) : { non-fluent, bool, default = false };
+		mud : { non-fluent, bool, default = false };
+		night : { non-fluent, bool, default = false };
+
+		at(unit, hex) : { state-fluent, bool, default = false };
+		charged(hex) : { state-fluent, bool, default = false };
+		charged-unit(unit) : { state-fluent, bool, default = false };
+		eliminated(unit) : { state-fluent, bool, default = false };
+		reduced(unit) : { state-fluent, bool, default = false };
+		square-hex(hex) : { state-fluent, bool, default = false };
+		road-cost-doubled(hex) : { state-fluent, bool, default = false };
+		mp(unit) : { state-fluent, real, default = 0.0 };
+		has-charge-roll(unit) : { state-fluent, bool, default = false };
+		charge-roll(unit) : { state-fluent, roll, default = @r1 };
+		phase-charge : { state-fluent, bool, default = false };
+
+		roll-charge(unit, hex) : { action-fluent, bool, default = false };
+		charge(unit, hex, result) : { action-fluent, bool, default = false };
+		control-begin-charge : { action-fluent, bool, default = false };
+		control-end-charge : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		at'(?u, ?h) =
+			if ( ( exists_{?res : result} [ charge(?u, ?h, ?res) ^ ( ?res == @OR ) ] ) )
+			then KronDelta(true)
+			else if ( at(?u, ?h) ^
+			          ( exists_{?to : hex, ?res : result} [
+			              charge(?u, ?to, ?res) ^ ( ( ?res == @Ae ) | ( ?res == @OR ) )
+			            ] ) )
+			then KronDelta(false)
+			else KronDelta(at(?u, ?h));
+
+		eliminated'(?u) =
+			if ( ( exists_{?to : hex, ?res : result} [ charge(?u, ?to, ?res) ^ ( ?res == @Ae ) ] ) )
+			then KronDelta(true) else KronDelta(eliminated(?u));
+
+		reduced'(?u) =
+			if ( ( exists_{?to : hex, ?res : result} [ charge(?u, ?to, ?res) ^ ( ?res == @Pr ) ] ) )
+			then KronDelta(true) else KronDelta(reduced(?u));
+
+		square-hex'(?h) =
+			if ( ( exists_{?u : unit, ?res : result} [ charge(?u, ?h, ?res) ^ ( ?res == @Pr ) ] ) )
+			then KronDelta(true) else KronDelta(square-hex(?h));
+
+		road-cost-doubled'(?h) =
+			if ( ( exists_{?u : unit, ?res : result} [ charge(?u, ?h, ?res) ^ ( ?res == @Pr ) ] ) )
+			then KronDelta(true) else KronDelta(road-cost-doubled(?h));
+
+		charged'(?h) =
+			if ( ( exists_{?u : unit, ?res : result} [ charge(?u, ?h, ?res) ] ) )
+			then KronDelta(true) else KronDelta(charged(?h));
+
+		charged-unit'(?u) =
+			if ( ( exists_{?to : hex, ?res : result} [ charge(?u, ?to, ?res) ] ) )
+			then KronDelta(true) else KronDelta(charged-unit(?u));
+
+		has-charge-roll'(?u) =
+			if ( ( exists_{?to : hex} [ roll-charge(?u, ?to) ] ) ) then KronDelta(true)
+			else if ( ( exists_{?to : hex, ?res : result} [ charge(?u, ?to, ?res) ] ) ) then KronDelta(false)
+			else KronDelta(has-charge-roll(?u));
+
+		// D6 roll for the charge table (uniform 1/6), stored per unit
+		charge-roll'(?u) =
+			if ( ( exists_{?to : hex} [ roll-charge(?u, ?to) ] ) )
+			then Discrete(roll, @r1 : 1/6, @r2 : 1/6, @r3 : 1/6,
+			                    @r4 : 1/6, @r5 : 1/6, @r6 : 1/6)
+			else KronDelta(charge-roll(?u));
+
+		// real-valued deterministic CPF (plain expression)
+		mp'(?u) =
+			if ( ( exists_{?to : hex, ?res : result} [ charge(?u, ?to, ?res) ] ) )
+			then 0.0 else mp(?u);
+
+		phase-charge' =
+			if ( control-begin-charge ) then KronDelta(true)
+			else if ( control-end-charge ) then KronDelta(false)
+			else KronDelta(phase-charge);
+	};
+
+	state-action-constraints {
+		// r14.2.1.1 roll-charge: all charge preconditions except the table, plus no old roll
+		forall_{?u : unit, ?to : hex} [
+			roll-charge(?u, ?to) =>
+				phase-charge ^ cavalry(?u) ^ ~moved(?u) ^ ~light-cavalry(?u) ^ ~low-morale(?u) ^
+				enemy-occupied(?to) ^ also-attacked(?to) ^
+				~woods(?to) ^ ~orchard(?to) ^ ~town(?to) ^ ~castle(?to) ^
+				~fortified(?to) ^ ~fortification(?to) ^
+				~mud ^ ~night ^ ~fire-charge-forbidden(?to) ^
+				~road-march(?u) ^ ~charged(?to) ^ ~charged-unit(?u) ^
+				( mp(?u) >= 1.0 ) ^ ~has-charge-roll(?u) ^
+				( exists_{?h0 : hex} [
+					at(?u, ?h0) ^ adjacent(?h0, ?to) ^
+					~slope-up(?h0, ?to) ^ ~stream-edge(?h0, ?to) ^ ~bridge-edge(?h0, ?to) ^
+					~fire-charge-forbidden(?h0)
+				] )
+		];
+
+		// 14.21 charge: the stored roll must be matched by the charge table
+		forall_{?u : unit, ?to : hex, ?res : result} [
+			charge(?u, ?to, ?res) =>
+				phase-charge ^ cavalry(?u) ^ ~moved(?u) ^ ~light-cavalry(?u) ^ ~low-morale(?u) ^
+				enemy-occupied(?to) ^ also-attacked(?to) ^
+				~woods(?to) ^ ~orchard(?to) ^ ~town(?to) ^ ~castle(?to) ^
+				~fortified(?to) ^ ~fortification(?to) ^
+				~mud ^ ~night ^ ~fire-charge-forbidden(?to) ^
+				~road-march(?u) ^ ~charged(?to) ^ ~charged-unit(?u) ^
+				( mp(?u) >= 1.0 ) ^ has-charge-roll(?u) ^
+				( exists_{?c : column} [ charge-table(?c, charge-roll(?u), ?res) ] ) ^
+				( exists_{?h0 : hex} [
+					at(?u, ?h0) ^ adjacent(?h0, ?to) ^
+					~slope-up(?h0, ?to) ^ ~stream-edge(?h0, ?to) ^ ~bridge-edge(?h0, ?to) ^
+					~fire-charge-forbidden(?h0)
+				] )
+		];
+
+		control-begin-charge => ~phase-charge;
+		control-end-charge => phase-charge;
+	};
+
+	reward =
+		  ( sum_{?u : unit, ?to : hex, ?res : result} [ if ( charge(?u, ?to, ?res) ) then 1 else 0 ] )
+		+ ( sum_{?u : unit, ?to : hex} [ if ( roll-charge(?u, ?to) ) then 0.5 else 0 ] );
+}
+
+non-fluents charge-14-nf {
+	domain = charge-14;
+	objects {
+		unit : { red-cav, red-light, blue-inf };
+		hex : { h1, h2, h3 };
+	};
+	non-fluents {
+		cavalry(red-cav);
+		cavalry(red-light);
+		light-cavalry(red-light);
+		also-attacked(h2);
+		enemy-occupied(h2);
+		adjacent(h1, h2);
+		adjacent(h2, h1);
+		charge-table(@c1, @r1, @OR);
+		charge-table(@c1, @r2, @Ae);
+		charge-table(@c1, @r3, @Pr);
+		charge-table(@c1, @r4, @Ar);
+		charge-table(@c1, @r5, @Dr);
+		charge-table(@c1, @r6, @OR);
+	};
+}
+
+instance charge-14-pilot {
+	domain = charge-14;
+	non-fluents = charge-14-nf;
+	init-state {
+		at(red-cav, h1);
+		at(red-light, h1);
+		at(blue-inf, h2);
+		mp(red-cav) = 3.0;
+		mp(red-light) = 3.0;
+		phase-charge = true;
+	};
+	max-nondef-actions = 1;
+	horizon = 5;
+	discount = 1.0;
+}

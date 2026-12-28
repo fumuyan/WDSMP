@@ -1,0 +1,105 @@
+(define (domain napoleon-morale-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types
+    formation - object
+    unit - object
+    combat-unit - unit
+  )
+  (:predicates
+    (eliminated ?u - unit)
+    (casualty-recorded ?u - unit)
+    (formation-of ?u - unit ?f - formation)
+    (formation-low-morale-condition ?f - formation)
+    (small-formation ?f - formation)
+    (low-morale-formation ?f - formation)
+    (low-morale-unit ?u - unit)
+    (out-of-supply ?u - unit)
+    (canceled-order ?u - unit)
+    (casualty-recorded-formation ?f - formation)
+  )
+  (:tasks
+    (casualty-registration ?u - combat-unit ?f - formation)
+    (morale-evaluation ?f - formation)
+    (morale-unit-update ?u - unit)
+    (morale-phase ?u - combat-unit ?f - formation)
+  )
+  (:action record-casualty
+    :parameters (?u - combat-unit ?f - formation)
+    :precondition (and
+      (eliminated ?u)
+      (not (casualty-recorded ?u))
+      (formation-of ?u ?f)
+    )
+    :effect (and (casualty-recorded ?u) (casualty-recorded-formation ?f))
+  )
+  (:action mark-low-morale-formation
+    :parameters (?f - formation)
+    :precondition (and
+      (formation-low-morale-condition ?f)
+      (not (small-formation ?f))
+    )
+    :effect (low-morale-formation ?f)
+  )
+  (:action mark-low-morale-unit-formation
+    :parameters (?u - unit ?f - formation)
+    :precondition (and (formation-of ?u ?f) (low-morale-formation ?f))
+    :effect (low-morale-unit ?u)
+  )
+  (:action mark-low-morale-unit-supply
+    :parameters (?u - unit)
+    :precondition (and (out-of-supply ?u))
+    :effect (low-morale-unit ?u)
+  )
+  (:action mark-low-morale-unit-canceled
+    :parameters (?u - unit)
+    :precondition (and (canceled-order ?u))
+    :effect (low-morale-unit ?u)
+  )
+  (:method m-record-casualty
+    :parameters (?u - combat-unit ?f - formation)
+    :task (casualty-registration ?u ?f)
+    :precondition (and
+      (eliminated ?u)
+      (not (casualty-recorded ?u))
+      (formation-of ?u ?f)
+    )
+    :ordered-subtasks (and (t1 (record-casualty ?u ?f)))
+  )
+  (:method m-morale-evaluation
+    :parameters (?f - formation)
+    :task (morale-evaluation ?f)
+    :precondition (and
+      (formation-low-morale-condition ?f)
+      (not (small-formation ?f))
+    )
+    :ordered-subtasks (and (t1 (mark-low-morale-formation ?f)))
+  )
+  (:method m-morale-unit-formation
+    :parameters (?u - unit ?f - formation)
+    :task (morale-unit-update ?u)
+    :precondition (and (formation-of ?u ?f) (low-morale-formation ?f))
+    :ordered-subtasks (and (t1 (mark-low-morale-unit-formation ?u ?f)))
+  )
+  (:method m-morale-unit-supply
+    :parameters (?u - unit)
+    :task (morale-unit-update ?u)
+    :precondition (and (out-of-supply ?u))
+    :ordered-subtasks (and (t1 (mark-low-morale-unit-supply ?u)))
+  )
+  (:method m-morale-unit-canceled
+    :parameters (?u - unit)
+    :task (morale-unit-update ?u)
+    :precondition (and (canceled-order ?u))
+    :ordered-subtasks (and (t1 (mark-low-morale-unit-canceled ?u)))
+  )
+  (:method m-morale-phase
+    :parameters (?u - combat-unit ?f - formation)
+    :task (morale-phase ?u ?f)
+    :precondition (and (formation-low-morale-condition ?f) (not (small-formation ?f)))
+    :subtasks (and
+      (t1 (morale-evaluation ?f))
+      (t2 (morale-unit-update ?u))
+    )
+    :ordering (and (< t1 t2))
+  )
+)

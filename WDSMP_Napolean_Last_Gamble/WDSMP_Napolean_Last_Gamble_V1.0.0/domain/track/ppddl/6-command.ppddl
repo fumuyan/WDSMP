@@ -1,0 +1,213 @@
+(define (domain napoleon-6-command-ppddl)
+  (:requirements :adl :numeric-fluents :probabilistic-effects)
+  (:types
+      object
+      side hex edge formation source path card card-type result column roll
+      die-face weather-kind effect-kind division round rule force
+      unit - object
+      command-target - unit
+      blocker - command-target
+      zoc-unit - blocker
+      combat-unit - zoc-unit
+      infantry cavalry artillery - combat-unit
+      leader - unit
+      officer - leader
+      commander - leader
+      commander-officer - officer
+      vedette - zoc-unit
+      vehicle - command-target
+      pontoon train - vehicle
+      stack - command-target
+    )
+  (:constants
+    d1 d2 d3 d4 d5 d6 - die-face
+    r1 r2 r3 r4 r5 r6 - roll
+    Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result
+    los-adj bombard-forbidden pontoon-forbidden fortification-forbidden charge-plus-1 river-frozen arstar-to-melee move-double infantry-factor-low artillery-factor-low artillery-factor-adjacent-low bombard-mod-2 bombard-mod-1 extinguishes-fire - effect-kind
+    mode tactical game arrival march leader-card - card-type
+  )
+  (:predicates
+    (roll-face ?r - roll ?d - die-face)
+    (at ?u - unit ?h - hex)
+    (can-advance ?u - unit)
+    (can-bridge ?u - unit)
+    (checked ?o - unit)
+    (effectively-in-command ?u - unit)
+    (failed ?u - unit)
+    (formation-of ?u - unit ?f - formation)
+    (force-anchor ?f - force ?u - unit)
+    (force-formation ?f - force ?fm - formation)
+    (force-of ?u - unit ?f - force)
+    (in-command ?x - object)
+    (is-commander ?l - leader)
+    (phase-command-start)
+    (in-range3 ?o - officer ?u - combat-unit)
+    (in-range4 ?l - leader ?x - object)
+    (leader ?u - unit)
+    (low-morale-unit ?u - unit)
+    (march-order ?u - unit)
+    (may-move ?u - unit)
+    (officer ?u - unit)
+    (out-of-command ?x - object)
+    (passed ?u - unit)
+    (phase-active-move)
+    (phase-command)
+    (phase-command-end)
+    (reorg-ooc ?o - unit)
+    (same-org ?u - combat-unit ?o - officer)
+    (vehicle ?u - unit)
+  )
+  (:functions
+    (av ?u - unit)
+    (cp ?l - leader)
+  )
+  ;; 规则：6-command action — 6.2：新的己方指挥环节开始时重置上一回合的“接受指挥/脱离指挥/已检定”
+  (:action begin-command-phase
+      :parameters ()
+      :precondition (phase-command-start)
+      :effect (and
+        (not (phase-command-start))
+        (forall (?x - object) (not (in-command ?x)))
+        (forall (?x - object) (not (out-of-command ?x)))
+        (forall (?o - unit) (not (checked ?o)))
+        (forall (?u - unit) (not (passed ?u)))
+        (forall (?u - unit) (not (failed ?u)))
+        (forall (?o - unit) (not (reorg-ooc ?o)))
+      )
+    )
+  ;; 规则：6-command action — 规则 r6.1.1
+  (:action assign-command-points
+      :parameters (?l - leader ?o - officer ?u - command-target)
+      :precondition (and
+        (phase-command)
+        (is-commander ?l)
+        (>= (cp ?l) 1)
+        (in-range4 ?l ?o)
+        (in-range4 ?l ?u)
+        (not (in-command ?o))
+        (not (reorg-ooc ?o))
+      )
+      :effect (and
+        (in-command ?o)
+        (in-command ?u)
+        (not (out-of-command ?o))
+        (not (out-of-command ?u))
+        (decrease (cp ?l) 1)
+        
+        (forall (?s - combat-unit)
+          (when (and (same-org ?s ?o) (in-range3 ?o ?s))
+            (and (in-command ?s) (not (out-of-command ?s)))))
+      )
+    )
+  ;; 规则：6-command action — 或 HTN 方法保证。 / 规则 —（非规则动作）
+  (:action settle-command-markers
+      :parameters ()
+      :precondition (phase-command-end)
+      :effect (and
+        (forall (?o - officer)
+          (when (not (in-command ?o)) (out-of-command ?o)))
+        (forall (?u - combat-unit)
+          (when (not (in-command ?u)) (out-of-command ?u)))
+        (forall (?s - stack)
+          (when (not (in-command ?s)) (out-of-command ?s)))
+      )
+    )
+  ;; 规则：6-command action — ---------- r6.1.1：分配指挥点（6.1 步骤 1） ---------- / 规则 r6.1.1
+  (:action assign-command-points-6-3
+      :parameters (?l - unit ?o - unit ?u - combat-unit)
+      :precondition (and
+        (leader ?l)
+        (officer ?o)
+        (phase-command)
+        (is-commander ?l)
+        (>= (cp ?l) 1)
+        (in-range4 ?l ?o)
+        (in-range4 ?l ?u)
+        (not (in-command ?o))
+        (not (reorg-ooc ?o))
+      )
+      :effect (and
+        (in-command ?o)
+        (in-command ?u)
+        (not (out-of-command ?o))
+        (not (out-of-command ?u))
+        (decrease (cp ?l) 1)
+      )
+    )
+  ;; 规则：6-command action — ---------- r6.3.1.1：军官主动性检定（6.3.1） ---------- / 规则 r6.3.1.1
+  (:action officer-check
+      :parameters (?o - officer)
+      :precondition (and
+        (officer ?o)
+        (phase-command)
+        (not (in-command ?o))
+        (not (checked ?o))
+        (not (reorg-ooc ?o))
+        (not (low-morale-unit ?o))
+      )
+      :effect (probabilistic
+        (/ (av ?o) 6)
+        (and (in-command ?o) (checked ?o) (not (out-of-command ?o))
+             (forall (?s - combat-unit)
+               (when (and (same-org ?s ?o) (in-range3 ?o ?s))
+                 (and (in-command ?s) (not (out-of-command ?s))))))
+        (- 1 (/ (av ?o) 6))
+        (and (out-of-command ?o) (checked ?o))
+      )
+    )
+  ;; 规则：6-command action — 21.2：低士气军官的主动性检定 AV -1
+  (:action officer-check-low-morale
+      :parameters (?o - officer)
+      :precondition (and
+        (officer ?o)
+        (phase-command)
+        (not (in-command ?o))
+        (not (checked ?o))
+        (not (reorg-ooc ?o))
+        (low-morale-unit ?o)
+      )
+      :effect (probabilistic
+        (/ (- (av ?o) 1) 6)
+        (and (in-command ?o) (checked ?o) (not (out-of-command ?o))
+             (forall (?s - combat-unit)
+               (when (and (same-org ?s ?o) (in-range3 ?o ?s))
+                 (and (in-command ?s) (not (out-of-command ?s))))))
+        (- 1 (/ (- (av ?o) 1) 6))
+        (and (out-of-command ?o) (checked ?o))
+      )
+    )
+  ;; 规则：6-command action — ---------- r6.3.2.1：战斗单位主动性检定（6.3.2） ---------- / 规则 r6.3.2.1
+  (:action unit-check
+      :parameters (?u - combat-unit)
+      :precondition (and
+        (phase-active-move)
+        (out-of-command ?u)
+        (not (low-morale-unit ?u))
+        (not (exists (?o - officer)
+               (and (officer ?o) (checked ?o) (same-org ?u ?o) (in-range3 ?o ?u))))
+      )
+      :effect (probabilistic
+        (/ (av ?u) 6)
+        (passed ?u)
+        (- 1 (/ (av ?u) 6))
+        (failed ?u)
+      )
+    )
+  ;; 规则：6-command action — 21.2：低士气战斗单位的主动性检定 AV -1
+  (:action unit-check-low-morale
+      :parameters (?u - combat-unit)
+      :precondition (and
+        (phase-active-move)
+        (out-of-command ?u)
+        (low-morale-unit ?u)
+        (not (exists (?o - officer)
+               (and (officer ?o) (checked ?o) (same-org ?u ?o) (in-range3 ?o ?u))))
+      )
+      :effect (probabilistic
+        (/ (- (av ?u) 1) 6)
+        (passed ?u)
+        (- 1 (/ (- (av ?u) 1) 6))
+        (failed ?u)
+      )
+    )
+)

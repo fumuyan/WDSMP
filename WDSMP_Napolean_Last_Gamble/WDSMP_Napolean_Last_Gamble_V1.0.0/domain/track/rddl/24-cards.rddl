@@ -1,0 +1,255 @@
+domain cards-24 {
+	requirements = { reward-deterministic };
+
+	types {
+		card : object;
+		side : object;
+		card-type : { @mode, @tactical, @game, @arrival, @march, @leader-card };
+		die-face : { @d1, @d2, @d3, @d4, @d5, @d6 };
+	};
+
+	pvariables {
+		card-type(card, card-type) : { non-fluent, bool, default = false };
+		inf-mp(card) : { non-fluent, real, default = 0.0 };
+		cav-mp(card) : { non-fluent, real, default = 0.0 };
+		vp(card) : { non-fluent, real, default = 0.0 };
+		long-term(card) : { non-fluent, bool, default = false };
+		reward-card(card) : { non-fluent, bool, default = false };
+		active(side) : { non-fluent, bool, default = false };
+		first-round(side) : { non-fluent, bool, default = false };
+
+		in-hand(card, side) : { state-fluent, bool, default = false };
+		in-deck(card) : { state-fluent, bool, default = false };
+		played(card) : { state-fluent, bool, default = false };
+		discarded(card) : { state-fluent, bool, default = false };
+		card-played(side) : { state-fluent, bool, default = false };
+		combat-card-played(side) : { state-fluent, bool, default = false };
+		card-mp-active(side) : { state-fluent, bool, default = false };
+		side-inf-mp(side) : { state-fluent, real, default = 0.0 };
+		side-cav-mp(side) : { state-fluent, real, default = 0.0 };
+		score(side) : { state-fluent, real, default = 0.0 };
+		phase-card : { state-fluent, bool, default = false };
+		phase-card-start : { state-fluent, bool, default = false };
+		phase-card-end : { state-fluent, bool, default = false };
+		phase-combat : { state-fluent, bool, default = false };
+		phase-combat-start : { state-fluent, bool, default = false };
+		night : { state-fluent, bool, default = false };
+		die-roll : { state-fluent, die-face, default = @d1 };
+
+		begin-card-phase(side) : { action-fluent, bool, default = false };
+		draw-card(card, side) : { action-fluent, bool, default = false };
+		play-card(card, side) : { action-fluent, bool, default = false };
+		play-mode-card(card, side) : { action-fluent, bool, default = false };
+		play-tactical-card-combat(card, side) : { action-fluent, bool, default = false };
+		begin-combat-card-phase : { action-fluent, bool, default = false };
+		control-begin-card-start : { action-fluent, bool, default = false };
+		control-end-card-phase : { action-fluent, bool, default = false };
+		control-begin-combat : { action-fluent, bool, default = false };
+		control-end-combat : { action-fluent, bool, default = false };
+		control-set-night : { action-fluent, bool, default = false };
+		control-clear-night : { action-fluent, bool, default = false };
+		roll-card-die : { action-fluent, bool, default = false };
+	};
+
+	cpfs {
+		in-hand'(?c, ?s) =
+			if ( draw-card(?c, ?s) ) then KronDelta(true)
+			else if ( play-card(?c, ?s) | play-mode-card(?c, ?s) | play-tactical-card-combat(?c, ?s) )
+			then KronDelta(false)
+			else KronDelta(in-hand(?c, ?s));
+
+		in-deck'(?c) =
+			if ( ( exists_{?s : side} [ draw-card(?c, ?s) ] ) ) then KronDelta(false)
+			else KronDelta(in-deck(?c));
+
+		played'(?c) =
+			if ( ( exists_{?s : side} [ play-card(?c, ?s) | play-mode-card(?c, ?s) | play-tactical-card-combat(?c, ?s) ] ) )
+			then KronDelta(true)
+			else KronDelta(played(?c));
+
+		discarded'(?c) =
+			if ( ( exists_{?s : side} [ play-card(?c, ?s) | play-mode-card(?c, ?s) | play-tactical-card-combat(?c, ?s) ] ) ^ ~long-term(?c) )
+			then KronDelta(true)
+			else KronDelta(discarded(?c));
+
+		card-played'(?s) =
+			if ( begin-card-phase(?s) ) then KronDelta(false)
+			else if ( ( exists_{?c : card} [ play-card(?c, ?s) ] ) ) then KronDelta(true)
+			else KronDelta(card-played(?s));
+
+		combat-card-played'(?s) =
+			if ( begin-combat-card-phase ) then KronDelta(false)
+			else if ( ( exists_{?c : card} [ play-tactical-card-combat(?c, ?s) ] ) ) then KronDelta(true)
+			else KronDelta(combat-card-played(?s));
+
+		card-mp-active'(?s) =
+			if ( begin-card-phase(?s) ) then KronDelta(false)
+			else if ( ( exists_{?c : card} [ play-card(?c, ?s) | play-mode-card(?c, ?s) ] ) ) then KronDelta(true)
+			else KronDelta(card-mp-active(?s));
+
+		// real-valued deterministic CPFs (plain expressions)
+		side-inf-mp'(?s) =
+			if ( begin-card-phase(?s) ) then 0.0
+			else if ( ( exists_{?c : card} [ play-card(?c, ?s) | play-mode-card(?c, ?s) ] ) )
+			then ( sum_{?c : card} [ if ( play-card(?c, ?s) | play-mode-card(?c, ?s) ) then inf-mp(?c) else 0.0 ] )
+			else side-inf-mp(?s);
+
+		side-cav-mp'(?s) =
+			if ( begin-card-phase(?s) ) then 0.0
+			else if ( ( exists_{?c : card} [ play-card(?c, ?s) | play-mode-card(?c, ?s) ] ) )
+			then ( sum_{?c : card} [ if ( play-card(?c, ?s) | play-mode-card(?c, ?s) ) then cav-mp(?c) else 0.0 ] )
+			else side-cav-mp(?s);
+
+		score'(?s) =
+			score(?s) + ( sum_{?c : card} [
+				if ( play-card(?c, ?s) | play-mode-card(?c, ?s) | play-tactical-card-combat(?c, ?s) )
+				then vp(?c) else 0.0
+			] );
+
+		phase-card-start' =
+			if ( control-begin-card-start ) then KronDelta(true)
+			else if ( ( exists_{?s : side} [ begin-card-phase(?s) ] ) ) then KronDelta(false)
+			else KronDelta(phase-card-start);
+		phase-card' =
+			if ( ( exists_{?s : side} [ begin-card-phase(?s) ] ) ) then KronDelta(true)
+			else if ( control-end-card-phase | control-begin-combat ) then KronDelta(false)
+			else KronDelta(phase-card);
+		phase-card-end' =
+			if ( control-end-card-phase ) then KronDelta(true)
+			else if ( control-begin-card-start | control-begin-combat ) then KronDelta(false)
+			else KronDelta(phase-card-end);
+		phase-combat' =
+			if ( control-begin-combat ) then KronDelta(true)
+			else if ( control-end-combat ) then KronDelta(false)
+			else KronDelta(phase-combat);
+		phase-combat-start' =
+			if ( control-begin-combat ) then KronDelta(true)
+			else if ( control-end-combat ) then KronDelta(false)
+			else KronDelta(phase-combat-start);
+
+		night' =
+			if ( control-set-night ) then KronDelta(true)
+			else if ( control-clear-night ) then KronDelta(false)
+			else KronDelta(night);
+
+		die-roll' =
+			if ( roll-card-die )
+			then Discrete(die-face, @d1 : 1/6, @d2 : 1/6, @d3 : 1/6,
+			                        @d4 : 1/6, @d5 : 1/6, @d6 : 1/6)
+			else KronDelta(die-roll);
+	};
+
+	state-action-constraints {
+		// 24.31-24.33 begin-card-phase
+		forall_{?s : side} [ begin-card-phase(?s) => phase-card-start ^ active(?s) ];
+
+		// 24.3 draw-card
+		forall_{?c : card, ?s : side} [
+			draw-card(?c, ?s) => phase-card ^ in-deck(?c) ^ ~in-hand(?c, ?s) ^ ~played(?c)
+		];
+
+		// 24.33 play-card (normal card; not a mode card; night only reward cards)
+		forall_{?c : card, ?s : side} [
+			play-card(?c, ?s) =>
+				phase-card ^ in-hand(?c, ?s) ^ ~played(?c) ^ ~card-type(?c, @mode) ^
+				~discarded(?c) ^ ~card-played(?s) ^ ( ~night | reward-card(?c) )
+		];
+
+		// 24.34/24.31 play-mode-card
+		forall_{?c : card, ?s : side} [
+			play-mode-card(?c, ?s) =>
+				phase-card ^ in-hand(?c, ?s) ^ card-type(?c, @mode) ^ ~played(?c) ^ ~night
+		];
+
+		// 24.36/24.8 play-tactical-card-combat
+		forall_{?c : card, ?s : side} [
+			play-tactical-card-combat(?c, ?s) =>
+				phase-combat ^ in-hand(?c, ?s) ^ card-type(?c, @tactical) ^
+				~played(?c) ^ ~combat-card-played(?s)
+		];
+
+		// 24.8 begin-combat-card-phase
+		begin-combat-card-phase => phase-combat-start;
+
+		control-begin-card-start => ~phase-card-start;
+		control-end-card-phase => phase-card ^ ~phase-card-end;
+		control-begin-combat => ~phase-combat;
+		control-end-combat => phase-combat;
+		control-set-night => ~night;
+		control-clear-night => night;
+
+		// 24.33/24.35: non-first-round active side must have played a card by card-phase end
+		forall_{?s : side} [
+			( phase-card-end ^ active(?s) ^ ~first-round(?s) ) => card-played(?s)
+		];
+
+		// invariants: played and in-hand are exclusive (the card is out of hand once played)
+		forall_{?c : card, ?s : side} [ ~( played(?c) ^ in-hand(?c, ?s) ) ];
+	};
+
+	reward = ( if ( ( exists_{?c : card, ?s : side} [
+		play-card(?c, ?s) | play-mode-card(?c, ?s) | play-tactical-card-combat(?c, ?s)
+	] ) ) then 1 else 0 );
+}
+
+non-fluents cards-24-nf {
+	domain = cards-24;
+	objects {
+		card : { c-mode, c-tac, c-game, c-reward };
+		side : { red, blue };
+	};
+	non-fluents {
+		card-type(c-mode, @mode);
+		card-type(c-tac, @tactical);
+		card-type(c-game, @game);
+		card-type(c-reward, @tactical);
+		inf-mp(c-mode) = 2.0;
+		cav-mp(c-mode) = 4.0;
+		vp(c-mode) = 0.0;
+		inf-mp(c-tac) = 0.0;
+		cav-mp(c-tac) = 0.0;
+		vp(c-tac) = 2.0;
+		inf-mp(c-game) = 0.0;
+		cav-mp(c-game) = 0.0;
+		vp(c-game) = 1.0;
+		inf-mp(c-reward) = 0.0;
+		cav-mp(c-reward) = 0.0;
+		vp(c-reward) = 1.0;
+		reward-card(c-reward);
+		active(red);
+		first-round(red);
+		first-round(blue);
+	};
+}
+
+instance cards-24-pilot {
+	domain = cards-24;
+	non-fluents = cards-24-nf;
+	init-state {
+		in-deck(c-mode) = true;
+		in-deck(c-tac) = true;
+		in-deck(c-game) = true;
+		in-hand(c-reward, red) = true;
+		in-hand(c-mode, red) = true;
+		card-played(red) = false;
+		card-played(blue) = false;
+		combat-card-played(red) = false;
+		combat-card-played(blue) = false;
+		card-mp-active(red) = false;
+		card-mp-active(blue) = false;
+		side-inf-mp(red) = 0.0;
+		side-cav-mp(red) = 0.0;
+		score(red) = 0.0;
+		score(blue) = 0.0;
+		phase-card-start = true;
+		phase-card = false;
+		phase-card-end = false;
+		phase-combat = false;
+		phase-combat-start = false;
+		night = false;
+		die-roll = @d1;
+	};
+	max-nondef-actions = 1;
+	horizon = 6;
+	discount = 1.0;
+}

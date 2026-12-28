@@ -1,0 +1,222 @@
+(define (domain napoleon-command-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types
+    hex side - object
+    unit - object
+    combat-unit - unit
+    officer - unit
+    leader - unit
+    infantry cavalry artillery - combat-unit
+  )
+  (:predicates
+    (phase-command-start)
+    (phase-command)
+    (phase-command-end)
+    (phase-active-move)
+    (in-command ?u - unit)
+    (out-of-command ?u - unit)
+    (checked ?u - unit)
+    (passed ?u - unit)
+    (failed ?u - unit)
+    (reorg-ooc ?u - unit)
+    (is-commander ?l - leader)
+    (in-range4 ?l - leader ?u - unit)
+    (in-range3 ?o - officer ?u - combat-unit)
+    (same-org ?u - combat-unit ?o - officer)
+    (can-allocate ?l - leader ?o - officer ?u - unit)
+    (check-succeeds ?o - officer)
+    (unit-check-succeeds ?u - combat-unit)
+    (command-points-spent ?l - leader)
+  )
+  (:tasks
+    (command-start-reset ?u - unit)
+    (allocate-command ?l - leader ?o - officer ?u - combat-unit)
+    (auto-accept-task ?o - officer ?s - combat-unit)
+    (officer-initiative ?o - officer)
+    (unit-initiative ?u - combat-unit)
+    (settle-command ?u - unit)
+    (command-phase-step ?l - leader ?o - officer ?u - combat-unit)
+  )
+  (:action reset-command-state
+    :parameters (?u - unit)
+    :precondition (and (phase-command-start))
+    :effect (and
+      (not (in-command ?u))
+      (not (out-of-command ?u))
+      (not (checked ?u))
+      (not (passed ?u))
+      (not (failed ?u))
+      (not (reorg-ooc ?u))
+    )
+  )
+  (:action allocate-command-points
+    :parameters (?l - leader ?o - officer ?u - unit)
+    :precondition (and
+      (phase-command)
+      (is-commander ?l)
+      (can-allocate ?l ?o ?u)
+      (not (in-command ?o))
+      (not (reorg-ooc ?o))
+    )
+    :effect (and
+      (in-command ?o)
+      (in-command ?u)
+      (not (out-of-command ?o))
+      (not (out-of-command ?u))
+      (command-points-spent ?l)
+    )
+  )
+  (:action auto-accept-subordinate
+    :parameters (?o - officer ?s - combat-unit)
+    :precondition (and
+      (in-command ?o)
+      (same-org ?s ?o)
+      (in-range3 ?o ?s)
+    )
+    :effect (and (in-command ?s) (not (out-of-command ?s)))
+  )
+  (:action settle-command-marker
+    :parameters (?u - unit)
+    :precondition (and (phase-command-end) (not (in-command ?u)))
+    :effect (out-of-command ?u)
+  )
+  (:action officer-check-pass
+    :parameters (?o - officer)
+    :precondition (and
+      (phase-command)
+      (not (in-command ?o))
+      (not (checked ?o))
+      (not (reorg-ooc ?o))
+      (check-succeeds ?o)
+    )
+    :effect (and (in-command ?o) (checked ?o) (not (out-of-command ?o)))
+  )
+  (:action officer-check-fail
+    :parameters (?o - officer)
+    :precondition (and
+      (phase-command)
+      (not (in-command ?o))
+      (not (checked ?o))
+      (not (reorg-ooc ?o))
+      (not (check-succeeds ?o))
+    )
+    :effect (and (out-of-command ?o) (checked ?o))
+  )
+  (:action unit-check-pass
+    :parameters (?u - combat-unit)
+    :precondition (and
+      (phase-active-move)
+      (out-of-command ?u)
+      (unit-check-succeeds ?u)
+    )
+    :effect (passed ?u)
+  )
+  (:action unit-check-fail
+    :parameters (?u - combat-unit)
+    :precondition (and
+      (phase-active-move)
+      (out-of-command ?u)
+      (not (unit-check-succeeds ?u))
+    )
+    :effect (failed ?u)
+  )
+  (:method m-command-start-reset
+    :parameters (?u - unit)
+    :task (command-start-reset ?u)
+    :precondition (and (phase-command-start))
+    :ordered-subtasks (and (t1 (reset-command-state ?u)))
+  )
+  (:method m-allocate-command
+    :parameters (?l - leader ?o - officer ?u - combat-unit)
+    :task (allocate-command ?l ?o ?u)
+    :precondition (and
+      (phase-command)
+      (is-commander ?l)
+      (can-allocate ?l ?o ?u)
+      (not (in-command ?o))
+      (not (reorg-ooc ?o))
+      (same-org ?u ?o)
+      (in-range3 ?o ?u)
+    )
+    :subtasks (and
+      (t1 (allocate-command-points ?l ?o ?u))
+      (t2 (auto-accept-task ?o ?u))
+    )
+    :ordering (and (< t1 t2))
+  )
+  (:method m-auto-accept
+    :parameters (?o - officer ?s - combat-unit)
+    :task (auto-accept-task ?o ?s)
+    :precondition (and
+      (in-command ?o)
+      (same-org ?s ?o)
+      (in-range3 ?o ?s)
+    )
+    :ordered-subtasks (and (t1 (auto-accept-subordinate ?o ?s)))
+  )
+  (:method m-officer-check-pass
+    :parameters (?o - officer)
+    :task (officer-initiative ?o)
+    :precondition (and
+      (phase-command)
+      (not (in-command ?o))
+      (not (checked ?o))
+      (not (reorg-ooc ?o))
+      (check-succeeds ?o)
+    )
+    :ordered-subtasks (and (t1 (officer-check-pass ?o)))
+  )
+  (:method m-officer-check-fail
+    :parameters (?o - officer)
+    :task (officer-initiative ?o)
+    :precondition (and
+      (phase-command)
+      (not (in-command ?o))
+      (not (checked ?o))
+      (not (reorg-ooc ?o))
+      (not (check-succeeds ?o))
+    )
+    :ordered-subtasks (and (t1 (officer-check-fail ?o)))
+  )
+  (:method m-unit-check-pass
+    :parameters (?u - combat-unit)
+    :task (unit-initiative ?u)
+    :precondition (and
+      (phase-active-move)
+      (out-of-command ?u)
+      (unit-check-succeeds ?u)
+    )
+    :ordered-subtasks (and (t1 (unit-check-pass ?u)))
+  )
+  (:method m-unit-check-fail
+    :parameters (?u - combat-unit)
+    :task (unit-initiative ?u)
+    :precondition (and
+      (phase-active-move)
+      (out-of-command ?u)
+      (not (unit-check-succeeds ?u))
+    )
+    :ordered-subtasks (and (t1 (unit-check-fail ?u)))
+  )
+  (:method m-settle-command
+    :parameters (?u - unit)
+    :task (settle-command ?u)
+    :precondition (and (phase-command-end) (not (in-command ?u)))
+    :ordered-subtasks (and (t1 (settle-command-marker ?u)))
+  )
+  (:method m-command-phase-step
+    :parameters (?l - leader ?o - officer ?u - combat-unit)
+    :task (command-phase-step ?l ?o ?u)
+    :precondition (and
+      (phase-command)
+      (is-commander ?l)
+      (can-allocate ?l ?o ?u)
+    )
+    :subtasks (and
+      (t1 (allocate-command ?l ?o ?u))
+      (t2 (officer-initiative ?o))
+      (t3 (unit-initiative ?u))
+    )
+    :ordering (and (< t1 t2) (< t2 t3))
+  )
+)
