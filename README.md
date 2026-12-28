@@ -2,8 +2,6 @@
 
 **Wargame Design Standard Meta-Project**
 
-> 引言取自《编程笔记 2》，作者：符浩，2026 年 11 月 7 日。
-
 ## 引言
 
 ### 推演咨询服务中的语义困境
