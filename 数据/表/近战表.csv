@@ -1,0 +1,8 @@
+﻿防御方主动值\进攻方主动值,1,2,3,4,5,6,7
+1,1R,Dr,Dr,Dr2,Dr2,Dr3,Dr3
+2,Ar,1R,Dr,Dr,Dr2,Dr2,Dr3
+3,Ar,Ar,1R,Dr,Dr,Dr2,Dr2
+4,Ar2,Ar,Ar,1R,Dr,Dr,Dr2
+5,Ar2,Ar2,Ar,Ar,1R,Dr,Dr
+6,Ar3,Ar2,Ar2,Ar,Ar,1R,Dr
+7,Ar3,Ar3,Ar2,Ar2,Ar,Ar,1R

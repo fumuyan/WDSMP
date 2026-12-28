@@ -1,0 +1,7 @@
+﻿骰点,1:5+,1:4,1:3,1:2,1:1.5,1:1,1.5:1,2:1,3:1,4:1,5:1,6+:1
+1,Ar,Ar,Dr,Dr,Dr,Dr2,Dr2,Dr2,Dr3,De,De,De
+2,Ar2,Ar,Ar,Dr*,Dr*,Dr,Dr,Dr2,Dr2,Dr4,De,De
+3,Ae,Ar2,Ar,Sk,Sk,Dr*,Dr,Dr,Dr2,Dr3,Dr3,De
+4,Ae,Ar3,Ar2,Ar*,Ar*,Sk,Dr*,Dr,Dr,Dr2,Dr2,Dr2
+5,Ae,Ae,Ar3,Ar2,Ar,Ar*,Sk,Sk,Dr,Dr,Ex,Ex
+6,Ae,Ae,Ae,Ar3,Ar2,Ar2,Ar*,Ar*,Sk,Ex,Ex,Ex
