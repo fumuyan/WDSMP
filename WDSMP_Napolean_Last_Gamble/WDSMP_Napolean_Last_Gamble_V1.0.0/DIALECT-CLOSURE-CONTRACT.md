@@ -2,22 +2,22 @@
 
 - 版本：`dialect-closure-contract/1.1`（冻结；2026-12-28 修订）
 - 冻结日期：2026-12-28
-- 所有者：architect（dialect architecture and closure contract owner）
+- 所√者：architect（dialect architecture and closure contract owner）
 - 取代：`domain/chapter/dialect-triage.*` 的「第一版」required/optional 判定
 - 机器可读矩阵：`domain/chapter/dialect-triage.json`（由 `tools/rule_source.py triage` 生成）
 - 规则根目录：`WDSMP_Napolean_Last_Gamble_V1.0.0/`；`domain/chapter` 为规则源，`domain/track` 为按轨道生成物。
-- 本契约冻结后，**实现任务（t2–t7 及后续 track 生成器/控制层/验证）一律以本文件与 `NOTICE.md` 为准**；实现过程中不得自行改口径，发现缺口按 §11 走契约修订。
+- 本契约冻结后，**实现任务（t2–t7 及后续 track 生成器/控制层/验证）一律以本文件与 `NOTICE.md` 为准**；实现过程中不得自行改口径，发现×口按 §11 走契约修订。
 
 ---
 
 ## 0. 一句话口径
 
-**23 章 × 10 方言 = 230 个格子，全部 required。** 每个格子最终只有两种合法状态：
+**23 章 × 10 方言 = 230 个格子，全部 required。** 每个格子最终只√两种合法状态：
 
-1. **有代码**：该格内至少有一个带该方言标签、符合该方言 profile 的规则块；
-2. **有标记**：该格内至少有一条 `;; 【不可落域】<rule-ref> :: <reason> :: NOTICE <2.x>` 标记，且引用的 NOTICE 天花板条目真实存在。
+1. **√代码**：该格内至少√一个带该方言标签、符合该方言 profile 的规则块；
+2. **√标记**：该格内至少√一条 `;; 【不可落域】<rule-ref> :: <reason> :: NOTICE <2.x>` 标记，且引用的 NOTICE 天花板条目真实存在。
 
-没有 `optional`，没有「留空」，没有「以后再说」。自然语言规则问题按 NOTICE §1 **悬置**（不阻塞、不得写 `[不可落域]`）；PDDL 方言天花板按 NOTICE §2 **保留**并落成 `[不可落域]` 标记。
+没√ `optional`，没√「留空」，没√「以后再说」。自然语言规则问题按 NOTICE §1 **悬置**（不阻塞、不得写 `[不可落域]`）；PDDL 方言天花板按 NOTICE §2 **保留**并落成 `[不可落域]` 标记。
 
 ---
 
@@ -27,8 +27,8 @@
   `2-rules-chain`、`3-stacking`、`4-zoc`、`5-leaders`、`6-command`、`7-movement`、`8-hidden`、`9-expulsion`、`10-combat`、`11-combat-mods`、`12-combat-result`、`13-artillery`、`14-charge`、`15-fortifications`、`16-vedettes`、`17-supply`、`18-vehicles`、`19-reinforcements`、`20-march-orders`、`21-morale`、`22-recovery`、`23-weather`、`24-cards`。
 - `_shared.rules.md` 是共享声明层（不计入 23 章）。
 - `_legacy_pddl/`、`domain/track/_legacy_pre_rebuild/` 中的旧产物（含 `classical/domain.pddl`、`probabilistic/domain.pddl`、`htn/README.md`）是重构前旧产物，只作对照，**不是验收对象**。
-- 规则块不写「实现状态」，只写规则语义与方言代码；一个规则可以有多个方言的替代编码（见 §5.3）。
-- **不静默缺失**：某条规则在某方言表达不了，就在该方言的规则块 `【代码】` 里写 `[不可落域]` 标记；不得删掉不谈。
+- 规则块不写「实现状态」，只写规则语义与方言代码；一个规则可以√多个方言的替代编码（见 §5.3）。
+- **不静默×失**：某条规则在某方言表达不了，就在该方言的规则块 `【代码】` 里写 `[不可落域]` 标记；不得删掉不谈。
 - **不越权裁决**：自然语言歧义不在代码里替规则方拍板；采用保守解释并在块注释写 `NOTICE §1.x 悬置：<下标>`。
 
 ---
@@ -41,47 +41,47 @@
 
 | 章节 | 经典 | 数值 | 派生 | 约束 | HDDL | PPDDL | RDDL | 多智 | 认知 | 连续 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2-rules-chain | 有 | 缺 | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 3-stacking | 有 | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 4-zoc | 有 | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 5-leaders | 有 | 有 | 缺 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 6-command | 有 | 有 | 有 | 缺 | 缺 | 有 | 缺 | 有 | 缺 | 缺 |
-| 7-movement | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 8-hidden | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 有 |
-| 9-expulsion | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 10-combat | 有 | 有 | 有 | 有 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 11-combat-mods | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 12-combat-result | 有 | 有 | 有 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 13-artillery | 有 | 有 | 缺 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 14-charge | 有 | 有 | 缺 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 15-fortifications | 有 | 有 | 有 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 16-vedettes | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 17-supply | 有 | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 18-vehicles | 有 | 有 | 有 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 19-reinforcements | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 20-march-orders | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 21-morale | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 22-recovery | 有 | 有 | 有 | 缺 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 |
-| 23-weather | 有 | 有 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
-| 24-cards | 有 | 有 | 缺 | 有 | 缺 | 缺 | 缺 | 缺 | 缺 | 缺 |
+| 2-rules-chain | √ | × | √ | √ | √ | × | × | × | × | × |
+| 3-stacking | √ | √ | √ | √ | × | × | × | × | × | × |
+| 4-zoc | √ | √ | √ | √ | × | × | × | × | × | × |
+| 5-leaders | √ | √ | × | × | × | √ | × | × | × | × |
+| 6-command | √ | √ | √ | × | × | √ | × | √ | × | × |
+| 7-movement | √ | √ | × | × | × | × | × | × | × | × |
+| 8-hidden | √ | √ | √ | × | × | × | × | × | × | √ |
+| 9-expulsion | √ | √ | × | × | × | × | × | × | × | × |
+| 10-combat | √ | √ | √ | √ | × | √ | × | × | × | × |
+| 11-combat-mods | √ | √ | √ | × | × | × | × | × | × | × |
+| 12-combat-result | √ | √ | √ | × | × | √ | × | × | × | × |
+| 13-artillery | √ | √ | × | × | × | √ | × | × | × | × |
+| 14-charge | √ | √ | × | × | × | √ | × | × | × | × |
+| 15-fortifications | √ | √ | √ | × | × | √ | × | × | × | × |
+| 16-vedettes | √ | √ | × | × | × | × | × | × | × | × |
+| 17-supply | √ | √ | √ | √ | × | × | × | × | × | × |
+| 18-vehicles | √ | √ | √ | × | × | √ | × | × | × | × |
+| 19-reinforcements | √ | √ | √ | × | × | × | × | × | × | × |
+| 20-march-orders | √ | √ | √ | × | × | × | × | × | × | × |
+| 21-morale | √ | √ | √ | × | × | × | × | × | × | × |
+| 22-recovery | √ | √ | √ | × | × | √ | × | × | × | × |
+| 23-weather | √ | √ | √ | × | × | × | × | × | × | × |
+| 24-cards | √ | √ | × | √ | × | × | × | × | × | × |
 
-> 矩阵是**冻结时的状态快照**（2026-12-28，按 `rule_source.py` 的标签差集机器统计）。目标态 = 23 行全部为「有」（或有同格 `[不可落域]` 标记）。实时状态以 `dialect-triage.md` / `dialect-triage.json` 为准；冻结的是 **「23×10 全部 required、无 optional」这件事**，不是这张快照本身。
+> 矩阵是**冻结时的状态快照**（2026-12-28，按 `rule_source.py` 的标签差集机器统计）。目标态 = 23 行全部为「√」（或√同格 `[不可落域]` 标记）。实时状态以 `dialect-triage.md` / `dialect-triage.json` 为准；冻结的是 **「23×10 全部 required、无 optional」这件事**，不是这张快照本身。
 
 **格子状态定义**（`dialect-triage.json`）：
 
 - `required`：固定为全部 10 个方言；`optional`：固定为 `[]`。
-- `required_present`：该章至少有一个规则块的 `【方言】` 行含该方言标签（多标签块对每个所列标签都算；`[随机] PPDDL` 要求同时出现 `[随机]` 与 `PPDDL`，`[随机] RDDL` 同理）。
+- `required_present`：该章至少√一个规则块的 `【方言】` 行含该方言标签（多标签块对每个所列标签都算；`[随机] PPDDL` 要求同时出现 `[随机]` 与 `PPDDL`，`[随机] RDDL` 同理）。
 - `required_missing`：其余。
-- `unlandable`：从该章所有规则块 `【代码】` 中抽出的 `[不可落域]` 标记，形如 `{"dialect": "...", "rule": "...", "reason": "...", "notice": "2.x"}`。
-- `owner_missing`：缺失方言 → 归属（见 §10）。
+- `unlandable`：从该章所√规则块 `【代码】` 中抽出的 `[不可落域]` 标记，形如 `{"dialect": "...", "rule": "...", "reason": "...", "notice": "2.x"}`。
+- `owner_missing`：×失方言 → 归属（见 §10）。
 
-**格子闭合判据**：`required_missing == []`，且该格内至少有一个带该方言标签的块（代码块或含标记的块），且 `validate` 通过。
+**格子闭合判据**：`required_missing == []`，且该格内至少√一个带该方言标签的块（代码块或含标记的块），且 `validate` 通过。
 
 ---
 
 ## 3. 方言版本与特性档（Profile）
 
-标签写法：`[经典]`、`[数值]`、`[派生]`、`[约束]`、`[HDDL]`、`[随机] PPDDL`、`[随机] RDDL`、`[多智]`、`[认知]`、`[连续]`。方括号后允许跟版本/说明文字（如 `[数值] PDDL2.1`、`[HDDL] 层次任务`），**只有方括号标签（以及 `[随机]` 后的 `PPDDL`/`RDDL`）参与判定**。
+标签写法：`[经典]`、`[数值]`、`[派生]`、`[约束]`、`[HDDL]`、`[随机] PPDDL`、`[随机] RDDL`、`[多智]`、`[认知]`、`[连续]`。方括号后允许跟版本/说明文字（如 `[数值] PDDL2.1`、`[HDDL] 层次任务`），**只√方括号标签（以及 `[随机]` 后的 `PPDDL`/`RDDL`）参与判定**。
 
 ### D01 `[经典]` — Classical PDDL 1.2 + ADL
 - 规范：McDermott et al. 1998, *PDDL — The Planning Domain Definition Language*（PDDL 1.2 + ADL）。等价 requirements：`:strips :typing :negative-preconditions :disjunctive-preconditions :equality :existential-preconditions :universal-preconditions :conditional-effects`（可合写 `:adl`）。
@@ -94,7 +94,7 @@
 - requirements：`:adl :numeric-fluents`（即 `:typing :negative-preconditions :disjunctive-preconditions :equality :existential-preconditions :universal-preconditions :conditional-effects :numeric-fluents`）。
 - 允许：`(:functions ...)`、数值原子 `(= < <= > >=)`、算术 `+ - * /`、效果 `assign/increase/decrease/scale-up/scale-down`、条件/全称效果。
 - 禁止：`probabilistic`、`:derived`、`:constraints`、`:event`/`:process`/`:durative-action`、`:agents`/`:agent`、`:act_type` 等。
-- 备注：没有 `floor/ceil/mod` 与派生数值函数（NOTICE §2.3）；取整/查表走问题数据或控制层。
+- 备注：没√ `floor/ceil/mod` 与派生数值函数（NOTICE §2.3）；取整/查表走问题数据或控制层。
 
 ### D03 `[派生]` — PDDL 2.2 derived predicates
 - 规范：Hoffmann & Edelkamp 2005, *PDDL2.2: The Language for the Classical Part of IPC-4*（PDDL 2.2 = PDDL 2.1 + `:derived-predicates`）。
@@ -123,7 +123,7 @@
 ### D06 `[随机] PPDDL` — PPDDL 1.0
 - 规范：Younes & Littman 2004, *PPDDL1.0: An Extension to PDDL for Expressing Planning Domains with Probabilistic Effects*（CMU-CS-04-167）；Younes, Littman, Majercik, Littman 2005, JAIR 24（IPC-4 probabilistic track）。PPDDL 1.0 = PDDL 2.1 Levels 1–2 的语法扩展 + 概率效果。
 - requirements：`:adl :numeric-fluents :probabilistic-effects`（即 `:typing :negative-preconditions :disjunctive-preconditions :equality :existential-preconditions :universal-preconditions :conditional-effects :numeric-fluents :probabilistic-effects`）。不使用 `:rewards` / `(:reward ...)`。
-- 允许：`(probabilistic p1 e1 ... pk ek)`（概率为常数或有理表达式，`Σpi = 1`，允许省略一个空效果分支）；概率效果可与 `when`/`forall` 嵌套；数值流可用（`(av ?o)` 这类写法合法）。
+- 允许：`(probabilistic p1 e1 ... pk ek)`（概率为常数或√理表达式，`Σpi = 1`，允许省略一个空效果分支）；概率效果可与 `when`/`forall` 嵌套；数值流可用（`(av ?o)` 这类写法合法）。
 - 禁止：`:derived-predicates`、`:constraints`、`:event`、`:process`、`:durative-action`、`:agents`/`:agent`、`:act_type`/`:observers`/`:p_observers`、模态 `[?i]`、`:tasks`/`:method`。
 - 纯度：每个 `[随机] PPDDL` 块必须至少含一个 `probabilistic` 效果（纯确定性动作属于 `[经典]`/`[数值]`）；不得混入 derived/constraints/event。
 
@@ -159,7 +159,7 @@
   - 效果：`ontic` 为流文字/流合取；`sensing`/`announcement` 为单个流。
   - 观察者公式沿用论文写法：`(and (?i) (forall (diff (?j - agent) (?i)) (when (looking ?j) (?j))))`；`:p_observers` 表示知道动作发生但不知道结果。
 - 禁止：`probabilistic`、`:derived-predicates`、`:constraints`、`:event`/`:process`/`:durative-action`、`:tasks`/`:method`。
-- 默认值（冻结）：在 `[认知]` 轨道里，来自 `[经典]`/`[数值]`/`[派生]` 块、未写 `:act_type` 的动作视为 **`ontic` 且所有 agent 完全可观察（public）**。
+- 默认值（冻结）：在 `[认知]` 轨道里，来自 `[经典]`/`[数值]`/`[派生]` 块、未写 `:act_type` 的动作视为 **`ontic` 且所√ agent 完全可观察（public）**。
 - 备注：隐藏信息（8/20/24）的语义由 `[认知]` 承载；在 `[经典]`/`[随机]PPDDL`/`[随机]RDDL` 等完全可观察方言里，隐藏语义本身就是 NOTICE §2.1 天花板，按 §4 写 `[不可落域]` 或只编码公开转移。
 
 ### D10 `[连续]` — PDDL+
@@ -167,7 +167,7 @@
 - requirements：`:durative-actions :continuous-effects :duration-inequalities :numeric-fluents :adl`（另按需 `:derived-predicates`、`:time`）。
 - 允许：`(:durative-action ... :duration ... :condition (and (at start ...) (over all ...) (at end ...)) :effect (and (at start ...) (at end ...) (continuous ...)))`；`(:process ...)`（效果含 `(* #t <rate>)` 连续流）；`(:event ...)` 瞬时触发事件；`#t`、`total-time`、数值流。
 - 禁止：`probabilistic`、`:constraints`、`:agents`/`:agent`、`:act_type`、`:tasks`/`:method`。
-- 备注：自动触发/反应窗口/阶段时序在 PDDL+ 里只能以 event/process 显式建模；没有连续时间模型的方言按 NOTICE §2.7 处理。
+- 备注：自动触发/反应窗口/阶段时序在 PDDL+ 里只能以 event/process 显式建模；没√连续时间模型的方言按 NOTICE §2.7 处理。
 
 ---
 
@@ -195,11 +195,11 @@
 ```
 
 - UTF-8（无 BOM），换行 LF/CRLF 均可，文件以换行结尾。
-- 文件头必须含 `每段规则：` 与 9 个方括号标签（现有 `validate` 的 `header_ok`）。
+- 文件头必须含 `每段规则：` 与 9 个方括号标签（现√ `validate` 的 `header_ok`）。
 - 块从行首 `;; 【规则】` 开始，到下一个行首 `;; 【规则】` 或 EOF 结束。块内**第二行必须是** `;; 【方言】`，**第三行必须是** `;; 【代码】`。
 - `【规则】` 为单行非空文本；规则号（如 `10.4.1`、`r6.3.1.1`、`2.0`）写在其中，供 `[不可落域]` 的 `<rule-ref>` 引用。块内补充说明写在 `【代码】` 的注释里。
 - `【方言】` 行必须至少含一个合法标签；合法方括号标签仅：`[经典]` `[数值]` `[派生]` `[约束]` `[HDDL]` `[随机]` `[多智]` `[认知]` `[连续]`；`[随机]` 后必须出现 `PPDDL` 或 `RDDL`（可同时出现两者=两个方言）。其他方括号标签一律非法（如 `[不可落域]` 不得写在 `【方言】` 行）。
-- 一个块只有一个 `【代码】`；代码可含多个顶层形式或注释；括号必须配平（忽略行注释；RDDL 块用 `//` 注释、忽略 `/* */` 块注释与字符串）。
+- 一个块只√一个 `【代码】`；代码可含多个顶层形式或注释；括号必须配平（忽略行注释；RDDL 块用 `//` 注释、忽略 `/* */` 块注释与字符串）。
 - 块不得为空：非注释代码至少一个形式，或至少含一条 `[不可落域]` 标记。
 - 同一 `(章, 方言)` 格子内不得出现**同名顶层实体**（`:action`/`:derived`/`:function`/`:type`/`:constant` 名）；同名编码跨方言格 = 替代编码（§5.3）。不同名、同规则号的多动作（如 r6.1.1 的 `assign-command-points` 与 `assign-command-points-6-3`）都保留，不视为重复。
 - 未注明方言的注释/声明不单独成块；声明必须放在 `[经典]`（`:types/:constants/:predicates`）或 `[数值]`（`:functions`）块里。
@@ -217,8 +217,8 @@
 - `<reason>`：非空、不含 `::`；须与所引 NOTICE §2.x 的条目主题一致（如 §2.2 写成 "无一等堆叠对象/动态集合基数" 一类）。
 - `NOTICE <section>`：只接受 `2.x` / `2.x.y`（即 NOTICE §2 的 PDDL 天花板条目）。**引用 §1.x（自然语言问题）的标记一律不合格**；§5（数据/控制层）不是顶线，也不接受。
 - 标记所在的块，其 `【方言】` 行决定该标记归属的方言（多标签块对每个标签各记一条）。
-- 允许在一个块里同时有代码和标记（部分规则可编码、部分规则顶线）。
-- 整格只有标记（没有代码）是合法闭合状态；该格 `present`，`unlandable` 有记录。
+- 允许在一个块里同时√代码和标记（部分规则可编码、部分规则顶线）。
+- 整格只√标记（没√代码）是合法闭合状态；该格 `present`，`unlandable` √记录。
 
 示例：
 
@@ -226,7 +226,7 @@
 ;; 【规则】3.2/3.3 堆叠上限与同师整堆
 ;; 【方言】[经典] PDDL1.2/ADL
 ;; 【代码】
-;; 【不可落域】3.2 :: PDDL 没有一等堆叠对象与动态集合计数，只能按同格/固定参数近似 :: NOTICE 2.2
+;; 【不可落域】3.2 :: PDDL 没√一等堆叠对象与动态集合计数，只能按同格/固定参数近似 :: NOTICE 2.2
 ;; 【不可落域】3.3 :: 同上 :: NOTICE 2.2
 (:action begin-stack-check ...)
 ```
@@ -243,7 +243,7 @@
 ### 4.3 共享声明（`_shared.rules.md`）
 
 - `_shared.rules.md` 用同一套块文法（同样以 `;; 【规则】/【方言】/【代码】` 成块），不进 23 章矩阵；其块不参与 §2 计数。
-- 现有内容：`0.0` 共享常量（骰面 `d1..d6`、roll `r1..r6`、结果常量、effect-kind、card-type）与 `0.1` `roll-face` 谓词。
+- 现√内容：`0.0` 共享常量（骰面 `d1..d6`、roll `r1..r6`、结果常量、effect-kind、card-type）与 `0.1` `roll-face` 谓词。
 - 共享声明由 track 生成器合入每个 PDDL 系轨道（classic/numeric/derived/constraints/ppddl/hddl/ma-pddl/epddl/pddl-plus）；RDDL 自包含、不合并（用自身 enum 表达对应取值并在注释说明映射）。
 
 ---
@@ -271,7 +271,7 @@
 
 - 输出位置：`domain/track/<track>/<章节>.<扩展名>`，扩展名按上表（例如 `numeric/10-combat.pddl21`、`rddl/10-combat.rddl`），**逐章生成**，一章一文件；旧 `classical/domain.pddl`、`probabilistic/domain.pddl`、`htn/README.md` 已归档到 `domain/track/_legacy_pre_rebuild/`，仅作参照，不作验收。
 - 生成器必须**确定性、幂等**：同一规则源重复生成逐字节一致；按用户要求，轨道文件不写英文生成头/英文头注释（保留中文规则注释）。
-- 每章每轨道必须生成（即使该格只有 `[不可落域]` 标记：此时生成只含声明层/空轨的说明文件，或按生成器约定输出带注释的占位文件；不得静默跳过）。
+- 每章每轨道必须生成（即使该格只√ `[不可落域]` 标记：此时生成只含声明层/空轨的说明文件，或按生成器约定输出带注释的占位文件；不得静默跳过）。
 
 ### 5.2 块特征集与轨道允许集
 
@@ -291,19 +291,19 @@
 | pddl-plus | {经典, 数值, 派生, 连续} |
 | rddl | {RDDL}（自包含） |
 
-- **选择规则**：对轨道 T，选中所有 `S(block) ⊆ F(T)` 的块，加上**声明层**（`[经典]` 的 `:types/:constants/:predicates` 块与 `[数值]` 的 `:functions` 块；`hddl` 轨道也合并声明层；`rddl` 不合并）。`[经典]` 动作块/`[数值]` 动作块因此进入 `numeric`/`derived`/`constraints`/`ppddl`/`ma-pddl`/`epddl`/`pddl-plus` 轨道；`[HDDL]` 轨道只含 HDDL 块 + 声明层。
+- **选择规则**：对轨道 T，选中所√ `S(block) ⊆ F(T)` 的块，加上**声明层**（`[经典]` 的 `:types/:constants/:predicates` 块与 `[数值]` 的 `:functions` 块；`hddl` 轨道也合并声明层；`rddl` 不合并）。`[经典]` 动作块/`[数值]` 动作块因此进入 `numeric`/`derived`/`constraints`/`ppddl`/`ma-pddl`/`epddl`/`pddl-plus` 轨道；`[HDDL]` 轨道只含 HDDL 块 + 声明层。
 - requirements 头由生成器按轨道 profile 合成（不要从章节块的 requirements 块手抄；规则源不写 requirements 块）。`hddl` 轨道的块若已自包含 `(define (domain ...))`（含 requirements），生成器直接采用该域，不再叠加声明层。
 - 标记块不参与合并（只作闭合证据）。
 
 ### 5.3 替代编码（alternative）选择规则
 
-1. **跨方言替代 = 按轨道自动择一**：同一条规则/同一实体名在不同方言格各有编码时（如 14-charge 的 `charge` 同时有 `[数值]` 版与 `[随机] PPDDL` 版），每轨道只选中特征集 ⊆ F(T) 的那一个；两个都 ⊆ F(T) 且同名 → **生成失败**（硬错，必须消歧；`ppddl` 轨的同名例外见 1a）。
+1. **跨方言替代 = 按轨道自动择一**：同一条规则/同一实体名在不同方言格各√编码时（如 14-charge 的 `charge` 同时√ `[数值]` 版与 `[随机] PPDDL` 版），每轨道只选中特征集 ⊆ F(T) 的那一个；两个都 ⊆ F(T) 且同名 → **生成失败**（硬错，必须消歧；`ppddl` 轨的同名例外见 1a）。
 1a. **ppddl 轨同名替代（1.1 增补）**：在 `ppddl` 轨，若同一章内 `[随机] PPDDL` 块与 `[数值]` 块定义同名 action（当前仅 14-charge 的 `charge`），视为显式替代：该轨只取 `[随机] PPDDL` 版本，省略 `[数值]` 同名动作；该规则只作用于 `ppddl` 轨，其他轨出现同名仍按第 1 条硬错。
 2. **同格多动作 = 全部保留**：同一格子内用不同实体名表达同一规则（如 `assign-command-points` 与 `assign-command-points-6-3`，或 `reorganize-vedette1/2/3`）都是规范内容，不是替代，不自动去重。
 3. **不以规则号去重**：生成器不按 `【规则】` 文本做任何去重/择优；规则号只用于 `[不可落域]` 引用与人工审计。
-4. **禁止隐式择优**：没有「后写覆盖先写」「标签多的优先」「注释掉的忽略」之类的规则；所有消歧靠显式标签/特征集或改名。
+4. **禁止隐式择优**：没√「后写覆盖先写」「标签多的优先」「注释掉的忽略」之类的规则；所√消歧靠显式标签/特征集或改名。
 5. **实体唯一性**：同一轨道内，合并后的顶层实体名（action/derived/function/type/constant/predicate/task/method）不得重复；重复即生成失败并列出冲突块。
-6. 本轮不新增「同一格内二选一」的语法（如 `【选用】`）；如确有需要，走 §11 修订，不私自发明。
+6. 本轮不新增「同一格内二选一」的语法（如 `【选用】`）；如确√需要，走 §11 修订，不私自发明。
 
 ### 5.4 共享常量合并
 
@@ -317,10 +317,10 @@
 
 1. **归属**：跨 ≥2 章使用、或任何 `[随机]` 块需要的对象常量——骰面（`d1..d6 - die-face`）、roll（`r1..r6 - roll` + `(roll-face ?r - roll ?d - die-face)`）、战斗结果（`Ae Ar Ar2 Ar3 Dr Dr2 Dr3 Dr4 De Ex Sk R1 S R2 Pr Pr1 Pr2 OR ArStar DrStar - result`）、天气/地形 effect-kind 常量（`los-adj` … `extinguishes-fire`）、卡牌类型（`mode tactical game arrival march leader-card - card-type`）——**只能**在 `_shared.rules.md` 声明。
 2. **命名**：PDDL 对象名小写、连字符，不以数字开头、不带 `*`。规则原文里的 `1R/2R` 映射为 `R1/R2`，`Ar*/Dr*` 映射为 `ArStar/DrStar`；`Ae/Ar/De/Ex` 等按 `_shared` 的 `result` 常量表。不得新增同义别名。
-3. **章节私有常量**：仅本章使用的常量放本章 `[经典]` 声明块的 `(:constants ...)`（如 2-rules-chain 的 phase 常量 `d1-weather …`、`r-weather …`）；不得与 `_shared` 名字冲突。
+3. **章节私√常量**：仅本章使用的常量放本章 `[经典]` 声明块的 `(:constants ...)`（如 2-rules-chain 的 phase 常量 `d1-weather …`、`r-weather …`）；不得与 `_shared` 名字冲突。
 4. **跨方言一致性**：`[随机] PPDDL`/`[多智]`/`[认知]`/`[HDDL]`/`[连续]` 块复用同一常量名；RDDL 自包含，用 enum 值表达（如 `result : { Ae, Ar, ... };`），取值名与 `_shared` 一一对应并在块注释写明映射。
 5. **修改流程**：新增/改名共享常量 → 先改 `_shared.rules.md` → 在契约变更记录登记 → 重生成全部轨道并跑验收门禁；不允许章节侧先行私造、再回流。
-6. **类型口径**：`:types` 全局定义在每章 `[经典]` 声明块（由规则源现状决定）；新增类型属契约变更，需同步所有 23 章的声明块（生成器可做但先修订契约）。
+6. **类型口径**：`:types` 全局定义在每章 `[经典]` 声明块（由规则源现状决定）；新增类型属契约变更，需同步所√ 23 章的声明块（生成器可做但先修订契约）。
 
 ---
 
@@ -328,12 +328,12 @@
 
 | 类别 | NOTICE 位置 | 是否阻塞闭环 | 代码里怎么写 |
 |---|---|---|---|
-| 自然语言规则问题（歧义/缺并列/时序未定义） | §1.1–§1.13（列表冻结，可追加） | **否（悬置）** | 采用保守解释写代码；块注释写 `; NOTICE §1.x 悬置：<下标>`；**不得**写 `[不可落域]`；**不得**把整格标不可落域 |
+| 自然语言规则问题（歧义/×并列/时序未定义） | §1.1–§1.13（列表冻结，可追加） | **否（悬置）** | 采用保守解释写代码；块注释写 `; NOTICE §1.x 悬置：<下标>`；**不得**写 `[不可落域]`；**不得**把整格标不可落域 |
 | PDDL 方言天花板 | §2.1–§2.9 | **是**（必须显式） | 在受影响方言块里写 `;; 【不可落域】<rule-ref> :: <reason> :: NOTICE 2.x` |
 | 数据层/控制层（不是不可落域） | §5.1–§5.3 | 否（由问题文件/控制层提供） | 代码消费相应问题数据/阶段谓词；块注释注明接口 |
 
 - **新增自然语言问题**：实现中发现新歧义 → 不猜、不阻塞；在块注释写 `NOTICE §1.x 悬置`（临时用 `§1.14+` 编号），并报给 architect 追加到 NOTICE §1；不得自行写成 §2 天花板。
-- **新增 PDDL 天花板**：必须有 NOTICE §2 新条目才能被 `[不可落域]` 引用；`[不可落域]` 引用不存在的条目 = 验收失败。
+- **新增 PDDL 天花板**：必须√ NOTICE §2 新条目才能被 `[不可落域]` 引用；`[不可落域]` 引用不存在的条目 = 验收失败。
 - 顶层 `NOTICE.md` 已加「§0 冻结口径」段，其表格与本节一致。
 
 ---
@@ -353,41 +353,41 @@
 
 ## 9. 验收门槛（Final Acceptance Gates）
 
-独立验证（verifier ≠ 实现者）按下列门槛逐项取证；全部通过才算闭环。命令以现有 `tools/rule_source.py` 为准；标注「待建」的由 track 生成器/验证任务交付且必须先于验证落地。
+独立验证（verifier ≠ 实现者）按下列门槛逐项取证；全部通过才算闭环。命令以现√ `tools/rule_source.py` 为准；标注「待建」的由 track 生成器/验证任务交付且必须先于验证落地。
 
 | # | 门槛 | 检查 | 证据（命令/产物） | 阻塞 |
 |---|---|---|---|---|
 | G1 | 源文法完整 | 23 章 + `_shared` 均过 `validate`：header_ok、块结构、非空、括号配平、合法标签、标记语法合规 | `python tools/rule_source.py validate domain/chapter` 退出码 0 | 是 |
 | G2 | 矩阵闭合 | `triage` 输出：23 行每行 `required_missing == []`、`optional == []`，每格至少一个带该标签的块 | `python tools/rule_source.py triage domain/chapter --json-out … --md-out …`；triage.json 断言 | 是 |
 | G3 | 标记纪律 | 每条 `[不可落域]` 引用的 NOTICE §2.x 在 NOTICE.md 存在；无 §1.x 引用；`unlandable` 计数与源内标记数一致；自然语言问题未被标为不可落域 | 脚本核对 `NOTICE.md` 标题集合 + triage.json `unlandable` | 是 |
-| G4 | 方言 profile 纯度（待建） | 每个块对其每个标签满足 §3 的允许/禁止（按轨道特征集与关键字/顶层形式 lint；HDDL/MA-PDDL/EPDDL/RDDL 结构检查；派生无递归、PPDDL 必有 probabilistic、HDDL 必有 task/method、多智必有 `:agents`+`:agent`、认知必有 `:mep`+`:act_type`/`:observers`、连续必有 event/process/durative、约束必有 `:constraints`、RDDL 自包含 domain+instance） | `python tools/validate_dialects.py domain/chapter`（待建）退出码 0 | 是 |
+| G4 | 方言 profile 纯度（待建） | 每个块对其每个标签满足 §3 的允许/禁止（按轨道特征集与关键字/顶层形式 lint；HDDL/MA-PDDL/EPDDL/RDDL 结构检查；派生无递归、PPDDL 必√ probabilistic、HDDL 必√ task/method、多智必√ `:agents`+`:agent`、认知必√ `:mep`+`:act_type`/`:observers`、连续必√ event/process/durative、约束必√ `:constraints`、RDDL 自包含 domain+instance） | `python tools/validate_dialects.py domain/chapter`（待建）退出码 0 | 是 |
 | G5 | 轨道生成（生成器已实现；独立 profile 语法检查待补） | 10 条轨道 × 23 章均生成；确定性幂等；轨道文件不写英文生成头；无实体重名冲突；HDDL 自包含规则、RDDL 自包含规则、声明层合并与 shared 去重生效；生成物逐章过各自 profile 语法检查 | `python tools/gen_tracks.py --check` 退出码 0；重跑逐字节一致 | 是 |
 | G6 | 语义抽检（独立） | 每方言至少抽 2 章做语义对照（规则原文↔块）；重点核 `[不可落域]` 理由与 NOTICE §2 对应、悬置项用保守解释且注明 §1；核共享常量未被章节私造 | 验证报告（独立探针/人工对照 + 机器 grep 证据） | 是 |
 | G7 | 控制层（待建） | 冻结阶段信号表全覆盖；`begin-*` 消费清理测试；问题数据读取测试 | `python tools/test_control.py`（待建）或等价测试集 | 是 |
 | G8 | 文档同步 | README / NOTICE / triage / backlog / 契约版本一致；`_shared` 常量表与各轨道实际引用一致 | grep + 人工核对 | 是 |
 
-**完成定义（DoD）**：G1–G8 全绿 + triage.json 全 23 行 `required_missing == []` 且 `unlandable` 每条有 §2.x 依据 + 独立验证报告签字。任一方言轨道缺失、任一格静默为空、或 `[不可落域]` 无 NOTICE 依据 → 未闭环。
+**完成定义（DoD）**：G1–G8 全绿 + triage.json 全 23 行 `required_missing == []` 且 `unlandable` 每条√ §2.x 依据 + 独立验证报告签字。任一方言轨道×失、任一格静默为空、或 `[不可落域]` 无 NOTICE 依据 → 未闭环。
 
 ---
 
 ## 10. 工作分解与归属（backlog 口径）
 
-| 归属 | 方言格 | 冻结时缺失（2026-12-28 快照） |
+| 归属 | 方言格 | 冻结时×失（2026-12-28 快照） |
 |---|---|---:|
 | `ppddl`（t2） | `[随机] PPDDL`、`[约束]`、`[连续]`，及剩余 `[数值]`/`[派生]` | 14 + 17 + 22 + 1 + 7 = **61** |
 | `rddl`（t4→t5） | `[随机] RDDL` | **23** |
 | `hddl`（t6） | `[HDDL]` | **22** |
 | `ma-pddl`（t7） | `[多智]` | **22** |
 | `epddl`（t3） | `[认知]` | **23** |
-| baseline | `[经典]` | 0（全 23 已有；仅回归维护） |
+| baseline | `[经典]` | 0（全 23 已√；仅回归维护） |
 | `tools/gen_tracks.py`（2026-12-28 已实现 10 轨道 × 23 章输出；独立校验器待建） | 10 轨道 × 23 章输出、校验器 | 基础设施 |
 | （待建）控制层 | 阶段信号/查表/预计算/随机/隐藏信息 | 基础设施 |
 | （待建）独立验证 | G1–G8 | 独立 |
 
-- 合计缺失 **151** 格（present 79 格；已含 `[连续]` 仅 8-hidden 1 章、`[随机] PPDDL` 9 章）。`dialect-backlog.md` 由 `python tools/rule_source.py backlog domain/chapter --md-out …` 生成，是执行清单；本表只作快照。
+- 合计×失 **151** 格（present 79 格；已含 `[连续]` 仅 8-hidden 1 章、`[随机] PPDDL` 9 章）。`dialect-backlog.md` 由 `python tools/rule_source.py backlog domain/chapter --md-out …` 生成，是执行清单；本表只作快照。
 - **每格完成 = 代码块通过 G1/G4 或 `[不可落域]` 标记通过 G3**；不接受「只写 TODO 注释」「只改 README」。
 - 顺序约束：t2–t7 均依赖 t1（本契约）；track 生成器/控制层/验证的卡由 captain 另派。`rddl` 先做 `10-combat` 试点（同一契约，不做例外）。
-- 现有缺口的具体工作项见 `dialect-backlog.md` §1–§3；另有两条清理项：① 23-weather 声明块重复共享常量，生成器去重（无需改源，若改源由 ppddl 负责并跑 G1）；② `[多智]` 现有 6-command 块只有两条 agent 动作，需按本章其余动作补齐 agent 版或说明共享动作（ma-pddl 负责）。
+- 现√×口的具体工作项见 `dialect-backlog.md` §1–§3；另√两条清理项：① 23-weather 声明块重复共享常量，生成器去重（无需改源，若改源由 ppddl 负责并跑 G1）；② `[多智]` 现√ 6-command 块只√两条 agent 动作，需按本章其余动作补齐 agent 版或说明共享动作（ma-pddl 负责）。
 
 ---
 
